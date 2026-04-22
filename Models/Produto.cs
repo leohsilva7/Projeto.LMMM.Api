@@ -5,6 +5,7 @@
         public int Id { get; set; }
         public int FornecedorId { get; set; }
         public string Nome { get; set; }
+        public string Codigo { get; set; }
         public string Descricao { get; set; }
         public int EstoqueMin { get; set; }
         public int EstoqueMax { get; set; }
