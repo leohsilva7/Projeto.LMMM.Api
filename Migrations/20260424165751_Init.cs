@@ -19,29 +19,20 @@ namespace Projeto.LMMM.Api.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Nome = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Salario = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    HoraExtra = table.Column<int>(type: "int", nullable: false),
-                    Cargo = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    DataNascimento = table.Column<DateOnly>(type: "date", nullable: false),
+                    DataContrato = table.Column<DateOnly>(type: "date", nullable: false),
+                    Cargo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Telefone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Cep = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Numero = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Complemento = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    Rua = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Bairro = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Estado = table.Column<string>(type: "nvarchar(max)", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Funcionarios", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Pagamentos",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    DataPagamento = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    Valor = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Descricao = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    DataVencimento = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    Status = table.Column<bool>(type: "bit", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Pagamentos", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -117,9 +108,10 @@ namespace Projeto.LMMM.Api.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    FuncinarioId = table.Column<int>(type: "int", nullable: false),
-                    FuncionarioId = table.Column<int>(type: "int", nullable: true),
+                    FuncionarioId = table.Column<int>(type: "int", nullable: false),
+                    SalarioBase = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Referencia = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    HoraExtra = table.Column<int>(type: "int", nullable: false),
                     INSS = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     IRRF = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Beneficios = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
@@ -133,7 +125,8 @@ namespace Projeto.LMMM.Api.Migrations
                         name: "FK_Holerites_Funcionarios_FuncionarioId",
                         column: x => x.FuncionarioId,
                         principalTable: "Funcionarios",
-                        principalColumn: "Id");
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateTable(
@@ -144,6 +137,7 @@ namespace Projeto.LMMM.Api.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FornecedorId = table.Column<int>(type: "int", nullable: false),
                     Nome = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Codigo = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Descricao = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     EstoqueMin = table.Column<int>(type: "int", nullable: false),
                     EstoqueMax = table.Column<int>(type: "int", nullable: false),
@@ -160,6 +154,29 @@ namespace Projeto.LMMM.Api.Migrations
                         name: "FK_Produtos_Parceiros_ParceiroId",
                         column: x => x.ParceiroId,
                         principalTable: "Parceiros",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Pagamentos",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    HoleriteId = table.Column<int>(type: "int", nullable: true),
+                    DataPagamento = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Valor = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Descricao = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    DataVencimento = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Status = table.Column<int>(type: "int", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Pagamentos", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Pagamentos_Holerites_HoleriteId",
+                        column: x => x.HoleriteId,
+                        principalTable: "Holerites",
                         principalColumn: "Id");
                 });
 
@@ -236,6 +253,11 @@ namespace Projeto.LMMM.Api.Migrations
                 column: "FuncionarioId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Pagamentos_HoleriteId",
+                table: "Pagamentos",
+                column: "HoleriteId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Parceiros_Documento",
                 table: "Parceiros",
                 column: "Documento",
@@ -276,9 +298,6 @@ namespace Projeto.LMMM.Api.Migrations
                 name: "Entradas");
 
             migrationBuilder.DropTable(
-                name: "Holerites");
-
-            migrationBuilder.DropTable(
                 name: "Pagamentos");
 
             migrationBuilder.DropTable(
@@ -291,13 +310,16 @@ namespace Projeto.LMMM.Api.Migrations
                 name: "Usuarios");
 
             migrationBuilder.DropTable(
-                name: "Funcionarios");
+                name: "Holerites");
 
             migrationBuilder.DropTable(
                 name: "Produtos");
 
             migrationBuilder.DropTable(
                 name: "Vendas");
+
+            migrationBuilder.DropTable(
+                name: "Funcionarios");
 
             migrationBuilder.DropTable(
                 name: "Parceiros");

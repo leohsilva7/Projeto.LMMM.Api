@@ -15,5 +15,6 @@
         public int QtdEstoque { get; set; }
 
         public List<ProdutosVenda>? ProdutosVendas { get; set; }
+        public List<Entrada>? Entradas { get; set; }
     }
 }

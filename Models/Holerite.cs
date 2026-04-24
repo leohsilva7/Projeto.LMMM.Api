@@ -3,8 +3,9 @@
     public class Holerite
     {
         public int Id { get; set; }
-        public int FuncinarioId { get; set; }
+        public int FuncionarioId { get; set; }
         public Funcionario? Funcionario { get; set; }
+        public decimal SalarioBase { get; set; }
         public DateTime Referencia { get; set; }
         public int HoraExtra { get; set; }
         public decimal INSS { get; set; }
