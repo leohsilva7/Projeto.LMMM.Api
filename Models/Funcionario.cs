@@ -6,6 +6,7 @@
         public string Nome { get; set; }
         public decimal Salario { get; set; }
         public DateOnly DataNascimento { get; set; }
+        public DateOnly DataContrato { get; set; }
         public string Cargo { get; set; }
         public string Telefone { get; set; }
         public string Cep { get; set; }
@@ -14,5 +15,6 @@
         public string Rua { get; set; }
         public string Bairro { get; set; }
         public string Estado { get; set; }
+        public List<Holerite>? Holerites { get; set; }
     }
 }

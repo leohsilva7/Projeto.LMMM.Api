@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.ModelBinding;
-
-namespace Projeto.LMMM.Api.Models
+﻿namespace Projeto.LMMM.Api.Models
 {
     public class Venda
     {
