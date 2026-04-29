@@ -108,10 +108,6 @@ namespace Projeto.LMMM.Api.Controllers
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Entrada deletada com sucesso" });
         }
-        [HttpPost("/registrar-saida")]
-        public async Task<IActionResult> CreateSaida (int id)
-        {
-
-        }
+        
     }
 }
