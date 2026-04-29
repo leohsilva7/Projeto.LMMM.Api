@@ -8,4 +8,11 @@
         public decimal ValorUn { get; set; }
         public int Qtd { get; set; }
     }
+    public class CriarProdutosVendaDto
+    {
+        public string NomeCliente { get; set; }
+        public decimal ValorUn { get; set; }
+        public int Qtd { get; set; }
+        public int ProdutoId { get; set; }
+    }
 }
