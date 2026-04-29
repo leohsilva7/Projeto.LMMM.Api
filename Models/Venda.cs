@@ -4,6 +4,7 @@
     {
         public int Id { get; set; }
         public DateTime DataHora { get; set; }
+        public decimal Valor { get; set; }
         public string NomeCliente { get; set; }
         public List<ProdutosVenda>? ProdutosVendas { get; set; }
     }
