@@ -59,13 +59,13 @@ namespace Projeto.LMMM.Api.Controllers
             return StatusCode(201, new { message = "Pagamento Criado Com Sucesso" });
         }
         [HttpPost("/recebimentos")]
-        public async Task<IActionResult> CreateRecebimento(PagamentoDto dto)
+        public async Task<IActionResult> CreateRecebimento(RecebimentoDto dto)
         {
             var recebimento = new Recebimento
             {
                 Valor = dto.Valor,
                 Descricao = dto.Descricao,
-                DataRecebimento = DateTime.Now,
+                DataRecebimento = dto.DataRecebimento,
             };
             _context.Recebimentos.Add(recebimento);
             await _context.SaveChangesAsync();
