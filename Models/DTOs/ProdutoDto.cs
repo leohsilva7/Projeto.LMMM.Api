@@ -9,7 +9,7 @@
         public int EstoqueMin { get; set; }
         public int EstoqueMax { get; set; }
         public decimal Valor { get; set; }
-        public Categoria Categoria { get; set; }
+        public string Categoria { get; set; }
         public string Marca { get; set; }
         public int QtdEstoque { get; set; }
     }
@@ -22,7 +22,7 @@
         public int EstoqueMin { get; set; }
         public int EstoqueMax { get; set; }
         public decimal Valor { get; set; }
-        public Categoria Categoria { get; set; }
+        public string Categoria { get; set; }
         public string Marca { get; set; }
         public int QtdEstoque { get; set; }
     }
