@@ -10,5 +10,6 @@
         public DateTime DataHora { get; set; }
         public int Qtd { get; set; }
         public decimal Valor { get; set; }
+        public bool Saida { get; set; } = false;
     }
 }
