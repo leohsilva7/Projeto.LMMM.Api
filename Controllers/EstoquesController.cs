@@ -29,6 +29,8 @@ namespace Projeto.LMMM.Api.Controllers
                     DataHora = e.DataHora,
                     Qtd = e.Qtd,
                     Valor = e.Valor,
+                    Motivo = e.Motivo,
+                    Tipo = e.Saida ? "Saída" : "Entrada",
                 })
                 .ToListAsync();
             return StatusCode(200, new { entradas });
@@ -52,7 +54,7 @@ namespace Projeto.LMMM.Api.Controllers
                 FornecedorId = dto.FornecedorId,
                 DataHora = dto.DataHora,
                 Qtd = dto.Qtd,
-                Valor = dto.Valor
+                Valor = dto.Valor,
             };
             produto.QtdEstoque += dto.Qtd;
             _context.Produtos.Update(produto);
@@ -108,6 +110,38 @@ namespace Projeto.LMMM.Api.Controllers
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Entrada deletada com sucesso" });
         }
-        
+        [HttpPost("/saida")]
+        public async Task<IActionResult> CreateSaida(CriarEntradaDto dto)
+        {
+            Produto? produto = await _context.Produtos.FindAsync(dto.ProdutoId);
+            Parceiro? parceiro = await _context.Parceiros.FindAsync(dto.FornecedorId);
+            if (produto == null)
+            {
+                return StatusCode(404, new { message = "Produto não encontrado" });
+            }
+            if (parceiro == null)
+            {
+                return StatusCode(404, new { message = "Fornecedor não encontrado" });
+            }
+            if (produto.QtdEstoque < dto.Qtd)
+            {
+                return StatusCode(400, new { message = "Quantidade em estoque insuficiente" });
+            }
+            Entrada saida = new Entrada
+            {
+                ProdutoId = dto.ProdutoId,
+                FornecedorId = dto.FornecedorId,
+                DataHora = dto.DataHora,
+                Qtd = dto.Qtd,
+                Valor = dto.Valor,
+                Saida = true,
+                Motivo = dto.Motivo,
+            };
+            produto.QtdEstoque -= dto.Qtd;
+            _context.Produtos.Update(produto);
+            _context.Entradas.Add(saida);
+            await _context.SaveChangesAsync();
+            return StatusCode(201, new { message = "Saída criada com sucesso" });
+        }
     }
 }

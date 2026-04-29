@@ -33,10 +33,13 @@ namespace Projeto.LMMM.Api.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("FornecedorId")
+                    b.Property<int?>("FornecedorId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ProdutoId")
+                    b.Property<string>("Motivo")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int?>("ProdutoId")
                         .HasColumnType("int");
 
                     b.Property<int>("Qtd")
@@ -412,15 +415,11 @@ namespace Projeto.LMMM.Api.Migrations
                 {
                     b.HasOne("Projeto.LMMM.Api.Models.Parceiro", "Fornecedor")
                         .WithMany()
-                        .HasForeignKey("FornecedorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("FornecedorId");
 
                     b.HasOne("Projeto.LMMM.Api.Models.Produto", "Produto")
                         .WithMany("Entradas")
-                        .HasForeignKey("ProdutoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProdutoId");
 
                     b.Navigation("Fornecedor");
 

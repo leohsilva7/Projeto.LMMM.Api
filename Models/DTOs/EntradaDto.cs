@@ -7,6 +7,8 @@
         public DateTime DataHora { get; set; }
         public int Qtd { get; set; }
         public decimal Valor { get; set; }
+        public string Tipo { get; set; }
+        public string? Motivo { get; set; }
     }
     public class CriarEntradaDto
     {
@@ -15,5 +17,6 @@
         public DateTime DataHora { get; set; }
         public int Qtd { get; set; }
         public decimal Valor { get; set; }
+        public string? Motivo { get; set; }
     }
 }
