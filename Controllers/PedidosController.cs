@@ -27,16 +27,27 @@ namespace Projeto.LMMM.Api.Controllers
                     DataHora = v.DataHora,
                     NomeCliente = v.NomeCliente,
                     ProdutosVendas = v.ProdutosVendas,
+                    Valor = v.Valor,
                 }).ToListAsync();
             return StatusCode(200, new { venda });
         }
         [HttpPost]
         public async Task<IActionResult> CreateVenda(CriarProdutosVendaDto dto)
         {
+            var produto = await _context.Produtos.FindAsync(dto.ProdutoId);
+            if (produto == null) 
+            {
+                return StatusCode(404, new { message = "Produto Não Encontrado" });
+            }
+            if (produto.QtdEstoque < dto.Qtd)
+            {
+                return StatusCode(400, new { message = "Não Tem Estoque Suficiente", Estoque = produto.QtdEstoque });
+            }
             var venda = new Venda
             {
                 DataHora = DateTime.Now,
                 NomeCliente = dto.NomeCliente,
+                Valor = dto.Qtd * dto.ValorUn,
             };
             _context.Vendas.Add(venda);
             await _context.SaveChangesAsync();
@@ -60,9 +71,19 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
+            var produto = await _context.Produtos.FindAsync(dto.ProdutoId);
+            if (produto == null)
+            {
+                return StatusCode(404, new { message = "Produto Não Encontrado" });
+            }
+            if (produto.QtdEstoque < dto.Qtd)
+            {
+                return StatusCode(400, new { message = "Não Tem Estoque Suficiente", Estoque = produto.QtdEstoque });
+            }
             var produtosVenda = await _context.ProdutosVendas.Where(pv => pv.VendaId == venda.Id).FirstAsync();
             venda.DataHora = DateTime.Now;
             venda.NomeCliente = dto.NomeCliente;
+            venda.Valor = dto.Qtd * dto.ValorUn;
 
             produtosVenda.ProdutoId = dto.ProdutoId;
             produtosVenda.VendaId = venda.Id;
@@ -80,11 +101,13 @@ namespace Projeto.LMMM.Api.Controllers
         public async Task<IActionResult> DeleteVenda(int id)
         {
             var venda = await _context.Vendas.FindAsync(id);
+            var produtosVenda = await _context.ProdutosVendas.Where(pv => pv.VendaId == venda.Id).FirstAsync();
             if (venda == null)
             {
                 return NotFound();
             }
             _context.Vendas.Remove(venda);
+            _context.ProdutosVendas.Remove(produtosVenda);
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Venda Deletada Com Sucesso!" });
         }

@@ -12,8 +12,8 @@ using Projeto.LMMM.Api.Data;
 namespace Projeto.LMMM.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260429192941_Init")]
-    partial class Init
+    [Migration("20260429194211_Fix")]
+    partial class Fix
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -36,10 +36,10 @@ namespace Projeto.LMMM.Api.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("FornecedorId")
+                    b.Property<int?>("FornecedorId")
                         .HasColumnType("int");
 
-                    b.Property<int>("ProdutoId")
+                    b.Property<int?>("ProdutoId")
                         .HasColumnType("int");
 
                     b.Property<int>("Qtd")
@@ -415,15 +415,11 @@ namespace Projeto.LMMM.Api.Migrations
                 {
                     b.HasOne("Projeto.LMMM.Api.Models.Parceiro", "Fornecedor")
                         .WithMany()
-                        .HasForeignKey("FornecedorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("FornecedorId");
 
                     b.HasOne("Projeto.LMMM.Api.Models.Produto", "Produto")
                         .WithMany("Entradas")
-                        .HasForeignKey("ProdutoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("ProdutoId");
 
                     b.Navigation("Fornecedor");
 
