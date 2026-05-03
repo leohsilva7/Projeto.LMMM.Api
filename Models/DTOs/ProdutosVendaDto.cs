@@ -1,4 +1,6 @@
-﻿namespace Projeto.LMMM.Api.Models.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace Projeto.LMMM.Api.Models.DTOs
 {
     public class ProdutosVendaDto
     {
@@ -10,9 +12,13 @@
     }
     public class CriarProdutosVendaDto
     {
-        public string NomeCliente { get; set; }
-        public decimal ValorUn { get; set; }
-        public int Qtd { get; set; }
+        [Required]
         public int ProdutoId { get; set; }
+        [Required]
+        public DateTime DataHora { get; set; }
+        [Required]
+        public int Qtd { get; set; }
+        [Required]
+        public decimal ValorUn { get; set; }
     }
 }

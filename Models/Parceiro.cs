@@ -22,7 +22,7 @@ namespace Projeto.LMMM.Api.Models
         public string Rua { get; set; }
         public string Bairro { get; set; }
         public string Estado { get; set; }
-        public string Tipo { get; set; }
+        public bool Fornecedor { get; set; }
         public List<Produto>? Produtos { get; set; }
     }
 }

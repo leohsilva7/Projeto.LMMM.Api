@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
+using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
+using Projeto.LMMM.Api.Models.DTOs.Pagination;
 
 namespace Projeto.LMMM.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class HoleritesController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -16,9 +20,10 @@ namespace Projeto.LMMM.Api.Controllers
             _context = context;
         }
         [HttpGet]
-        public async Task<ActionResult<List<HoleriteDto>>> GetHolerites()
+        public async Task<ActionResult<List<HoleriteDto>>> GetHolerites([FromQuery] PaginationFilter filter)
         {
-            List<HoleriteDto>? holerites = await _context.Holerites
+            PaginationFilter validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
+            IQueryable<HoleriteDto>? holerites = _context.Holerites
                 .Include(h => h.Funcionario)
                 .Select(h => new HoleriteDto
                 {
@@ -31,20 +36,23 @@ namespace Projeto.LMMM.Api.Controllers
                     Beneficios = h.Beneficios,
                     Outros = h.Outros,
                     SalarioLiquido = h.SalarioLiquido
-                })
-                .ToListAsync();
-            return StatusCode(200, new { holerites });
+                });
+            PagedResponse<HoleriteDto> response = await holerites.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
+            return StatusCode(200, new { response });
         }
         [HttpPost]
         public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto holerite)
         {
             Funcionario? funcionario = await _context.Funcionarios.FindAsync(holerite.FuncionarioId);
-            if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
+            if (funcionario == null)
+            {
+                return NotFound(new { message = "Funcionário não encontrado!" });
+            }
 
             decimal salarioLiquido = funcionario.Salario
                 + (holerite.HorasExtra * (funcionario.Salario / 160))
                 + (funcionario.Salario * (holerite.Beneficios / 100))
-                + (funcionario.Salario * (holerite.Outros / 100))
+                - (funcionario.Salario * (holerite.Outros / 100))
                 - (funcionario.Salario * (holerite.INSS / 100))
                 - (funcionario.Salario * (holerite.IRRF / 100));
 
@@ -87,7 +95,7 @@ namespace Projeto.LMMM.Api.Controllers
             Funcionario? funcionario = await _context.Funcionarios.FindAsync(dto.FuncionarioId);
             if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
 
-            Pagamento? pagamento = _context.Pagamentos.Where(p => p.HoleriteId == holeriteToUpdate.Id).First();
+            var pagamento = await _context.Pagamentos.FirstOrDefaultAsync(p => p.HoleriteId == holeriteToUpdate.Id);
 
             decimal salarioLiquido = funcionario.Salario
                 + (dto.HorasExtra * (funcionario.Salario / 160))
@@ -127,7 +135,7 @@ namespace Projeto.LMMM.Api.Controllers
         {
             Holerite? holerite = await _context.Holerites.FindAsync(id);
             if (holerite == null) return NotFound();
-            Pagamento? pagamento = await _context.Pagamentos.Where(p => p.HoleriteId == holerite.Id).FirstOrDefaultAsync();
+            Pagamento? pagamento = await _context.Pagamentos.FirstOrDefaultAsync(p => p.HoleriteId == holerite.Id);
             if (pagamento != null)
             {
                 _context.Pagamentos.Remove(pagamento);

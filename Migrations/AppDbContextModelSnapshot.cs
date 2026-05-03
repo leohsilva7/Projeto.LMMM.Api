@@ -33,10 +33,10 @@ namespace Projeto.LMMM.Api.Migrations
                     b.Property<DateTime>("DataHora")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("FornecedorId")
-                        .HasColumnType("int");
+                    b.Property<string>("Motivo")
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("ProdutoId")
+                    b.Property<int?>("ProdutoId")
                         .HasColumnType("int");
 
                     b.Property<int>("Qtd")
@@ -49,8 +49,6 @@ namespace Projeto.LMMM.Api.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("FornecedorId");
 
                     b.HasIndex("ProdutoId");
 
@@ -221,6 +219,9 @@ namespace Projeto.LMMM.Api.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("Fornecedor")
+                        .HasColumnType("bit");
+
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
@@ -234,10 +235,6 @@ namespace Projeto.LMMM.Api.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Telefone")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Tipo")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -260,9 +257,8 @@ namespace Projeto.LMMM.Api.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Categoria")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Categoria")
+                        .HasColumnType("int");
 
                     b.Property<string>("Codigo")
                         .IsRequired()
@@ -410,19 +406,9 @@ namespace Projeto.LMMM.Api.Migrations
 
             modelBuilder.Entity("Projeto.LMMM.Api.Models.Entrada", b =>
                 {
-                    b.HasOne("Projeto.LMMM.Api.Models.Parceiro", "Fornecedor")
-                        .WithMany()
-                        .HasForeignKey("FornecedorId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("Projeto.LMMM.Api.Models.Produto", "Produto")
                         .WithMany("Entradas")
-                        .HasForeignKey("ProdutoId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("Fornecedor");
+                        .HasForeignKey("ProdutoId");
 
                     b.Navigation("Produto");
                 });

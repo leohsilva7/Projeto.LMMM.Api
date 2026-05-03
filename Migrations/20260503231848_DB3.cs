@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Projeto.LMMM.Api.Migrations
 {
     /// <inheritdoc />
-    public partial class Init : Migration
+    public partial class DB3 : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -51,7 +51,7 @@ namespace Projeto.LMMM.Api.Migrations
                     Rua = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Bairro = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Estado = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Tipo = table.Column<string>(type: "nvarchar(max)", nullable: false)
+                    Fornecedor = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -143,7 +143,7 @@ namespace Projeto.LMMM.Api.Migrations
                     EstoqueMin = table.Column<int>(type: "int", nullable: false),
                     EstoqueMax = table.Column<int>(type: "int", nullable: false),
                     Valor = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Categoria = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Categoria = table.Column<int>(type: "int", nullable: false),
                     Marca = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     QtdEstoque = table.Column<int>(type: "int", nullable: false)
                 },
@@ -187,28 +187,21 @@ namespace Projeto.LMMM.Api.Migrations
                 {
                     Id = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
-                    ProdutoId = table.Column<int>(type: "int", nullable: false),
-                    FornecedorId = table.Column<int>(type: "int", nullable: false),
+                    ProdutoId = table.Column<int>(type: "int", nullable: true),
                     DataHora = table.Column<DateTime>(type: "datetime2", nullable: false),
                     Qtd = table.Column<int>(type: "int", nullable: false),
                     Valor = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Motivo = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Saida = table.Column<bool>(type: "bit", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Entradas", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Entradas_Parceiros_FornecedorId",
-                        column: x => x.FornecedorId,
-                        principalTable: "Parceiros",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
                         name: "FK_Entradas_Produtos_ProdutoId",
                         column: x => x.ProdutoId,
                         principalTable: "Produtos",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
@@ -239,11 +232,6 @@ namespace Projeto.LMMM.Api.Migrations
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Entradas_FornecedorId",
-                table: "Entradas",
-                column: "FornecedorId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Entradas_ProdutoId",

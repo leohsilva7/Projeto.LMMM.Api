@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
+using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
+using Projeto.LMMM.Api.Models.DTOs.Pagination;
 
 namespace Projeto.LMMM.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class FuncionariosController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -16,9 +20,10 @@ namespace Projeto.LMMM.Api.Controllers
             _context = context;
         }
         [HttpGet]
-        public async Task<ActionResult<List<FuncionarioDto>>> GetAll()
+        public async Task<ActionResult<List<FuncionarioDto>>> GetAll([FromQuery] PaginationFilter filter)
         {
-            var funcionarios = await _context.Funcionarios.Select(f => new FuncionarioDto
+            PaginationFilter validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
+            IQueryable<FuncionarioDto>? funcionarios = _context.Funcionarios.Select(f => new FuncionarioDto
             {
                 Nome = f.Nome,
                 Salario = f.Salario,
@@ -32,13 +37,18 @@ namespace Projeto.LMMM.Api.Controllers
                 Rua = f.Rua,
                 Bairro = f.Bairro,
                 Estado = f.Estado
-            }).ToListAsync();
-            return StatusCode(200, new { funcionarios });
+            });
+            PagedResponse<FuncionarioDto> response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
+            return StatusCode(200, new { response });
         }
         [HttpPost]
         public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
         {
-            var newFuncionario = new Funcionario
+            if (await _context.Funcionarios.AnyAsync(f => f.Nome == dto.Nome && f.DataNascimento == dto.DataNascimento))
+            {
+                return StatusCode(400, new { message = "Funcionário já existe!" });
+            }
+            Funcionario newFuncionario = new Funcionario
             {
                 Nome = dto.Nome,
                 Salario = dto.Salario,
