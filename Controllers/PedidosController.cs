@@ -126,11 +126,13 @@ namespace Projeto.LMMM.Api.Controllers
         public async Task<IActionResult> DeleteVenda(int id)
         {
             var venda = await _context.Vendas.FindAsync(id);
+            var produtosVenda = await _context.ProdutosVendas.Where(pv => pv.VendaId == venda.Id).FirstAsync();
             if (venda == null)
             {
                 return NotFound();
             }
             _context.Vendas.Remove(venda);
+            _context.ProdutosVendas.Remove(produtosVenda);
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Venda Deletada Com Sucesso!" });
         }
