@@ -12,8 +12,8 @@ using Projeto.LMMM.Api.Data;
 namespace Projeto.LMMM.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20260503231848_DB3")]
-    partial class DB3
+    [Migration("20260505021939_AddDBIndex")]
+    partial class AddDBIndex
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -108,9 +108,12 @@ namespace Projeto.LMMM.Api.Migrations
 
                     b.Property<string>("Telefone")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Telefone")
+                        .IsUnique();
 
                     b.ToTable("Funcionarios");
                 });
@@ -141,8 +144,8 @@ namespace Projeto.LMMM.Api.Migrations
                     b.Property<decimal>("Outros")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<DateTime>("Referencia")
-                        .HasColumnType("datetime2");
+                    b.Property<DateOnly>("Referencia")
+                        .HasColumnType("date");
 
                     b.Property<decimal>("SalarioBase")
                         .HasColumnType("decimal(18,2)");
@@ -152,7 +155,8 @@ namespace Projeto.LMMM.Api.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("FuncionarioId");
+                    b.HasIndex("FuncionarioId", "Referencia")
+                        .IsUnique();
 
                     b.ToTable("Holerites");
                 });
@@ -231,7 +235,7 @@ namespace Projeto.LMMM.Api.Migrations
 
                     b.Property<string>("Numero")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Rua")
                         .IsRequired()
@@ -247,6 +251,9 @@ namespace Projeto.LMMM.Api.Migrations
                         .IsUnique();
 
                     b.HasIndex("Email")
+                        .IsUnique();
+
+                    b.HasIndex("Numero")
                         .IsUnique();
 
                     b.ToTable("Parceiros");
@@ -265,7 +272,7 @@ namespace Projeto.LMMM.Api.Migrations
 
                     b.Property<string>("Codigo")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.Property<string>("Descricao")
                         .IsRequired()
@@ -295,6 +302,9 @@ namespace Projeto.LMMM.Api.Migrations
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Codigo")
+                        .IsUnique();
 
                     b.HasIndex("FornecedorId");
 

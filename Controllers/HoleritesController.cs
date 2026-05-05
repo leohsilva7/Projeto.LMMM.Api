@@ -43,6 +43,10 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto holerite)
         {
+            if (await _context.Holerites.AnyAsync(h => h.FuncionarioId == holerite.FuncionarioId && h.Referencia == holerite.MesReferencia))
+            {
+                return BadRequest(new { message = "Holerite para este funcionário e mês de referência já existe!" });
+            }
             Funcionario? funcionario = await _context.Funcionarios.FindAsync(holerite.FuncionarioId);
             if (funcionario == null)
             {

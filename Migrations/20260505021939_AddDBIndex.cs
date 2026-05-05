@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Projeto.LMMM.Api.Migrations
 {
     /// <inheritdoc />
-    public partial class DB3 : Migration
+    public partial class AddDBIndex : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -22,7 +22,7 @@ namespace Projeto.LMMM.Api.Migrations
                     DataNascimento = table.Column<DateOnly>(type: "date", nullable: false),
                     DataContrato = table.Column<DateOnly>(type: "date", nullable: false),
                     Cargo = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Telefone = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Telefone = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Cep = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Numero = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Complemento = table.Column<string>(type: "nvarchar(max)", nullable: true),
@@ -46,7 +46,7 @@ namespace Projeto.LMMM.Api.Migrations
                     Documento = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Telefone = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Cep = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Numero = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Numero = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Complemento = table.Column<string>(type: "nvarchar(max)", nullable: true),
                     Rua = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     Bairro = table.Column<string>(type: "nvarchar(max)", nullable: false),
@@ -111,7 +111,7 @@ namespace Projeto.LMMM.Api.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FuncionarioId = table.Column<int>(type: "int", nullable: false),
                     SalarioBase = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Referencia = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    Referencia = table.Column<DateOnly>(type: "date", nullable: false),
                     HoraExtra = table.Column<int>(type: "int", nullable: false),
                     INSS = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     IRRF = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
@@ -138,7 +138,7 @@ namespace Projeto.LMMM.Api.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     FornecedorId = table.Column<int>(type: "int", nullable: false),
                     Nome = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    Codigo = table.Column<string>(type: "nvarchar(max)", nullable: false),
+                    Codigo = table.Column<string>(type: "nvarchar(450)", nullable: false),
                     Descricao = table.Column<string>(type: "nvarchar(max)", nullable: false),
                     EstoqueMin = table.Column<int>(type: "int", nullable: false),
                     EstoqueMax = table.Column<int>(type: "int", nullable: false),
@@ -239,9 +239,16 @@ namespace Projeto.LMMM.Api.Migrations
                 column: "ProdutoId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Holerites_FuncionarioId",
+                name: "IX_Funcionarios_Telefone",
+                table: "Funcionarios",
+                column: "Telefone",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Holerites_FuncionarioId_Referencia",
                 table: "Holerites",
-                column: "FuncionarioId");
+                columns: new[] { "FuncionarioId", "Referencia" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Pagamentos_HoleriteId",
@@ -258,6 +265,18 @@ namespace Projeto.LMMM.Api.Migrations
                 name: "IX_Parceiros_Email",
                 table: "Parceiros",
                 column: "Email",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Parceiros_Numero",
+                table: "Parceiros",
+                column: "Numero",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Produtos_Codigo",
+                table: "Produtos",
+                column: "Codigo",
                 unique: true);
 
             migrationBuilder.CreateIndex(

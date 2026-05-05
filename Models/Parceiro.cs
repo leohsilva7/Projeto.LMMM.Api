@@ -5,7 +5,7 @@ namespace Projeto.LMMM.Api.Models
     // Atributos para garantir que o email e o documento sejam únicos no banco de dados
     [Index(nameof(Email), IsUnique = true)]
     [Index(nameof(Documento), IsUnique = true)]
-
+    [Index(nameof(Numero), IsUnique = true)]
     // Essa model identifica um parceiro de negócio, como um fornecedor ou cliente.
     public class Parceiro
     {

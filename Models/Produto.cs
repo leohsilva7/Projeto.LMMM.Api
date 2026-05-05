@@ -1,7 +1,9 @@
-﻿using Projeto.LMMM.Api.Models.DTOs;
+﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Models.DTOs;
 
 namespace Projeto.LMMM.Api.Models
 {
+    [Index(nameof(Codigo), IsUnique = true)]
     public class Produto
     {
         public int Id { get; set; }
