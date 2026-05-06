@@ -1,10 +1,11 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 using Projeto.LMMM.Api.Models.DTOs;
 
 namespace Projeto.LMMM.Api.Models
 {
     [Index(nameof(Codigo), IsUnique = true)]
-    public class Produto
+    public class Produto : ISoftDeletable
     {
         public int Id { get; set; }
         public int FornecedorId { get; set; }
@@ -18,8 +19,10 @@ namespace Projeto.LMMM.Api.Models
         public Categoria Categoria { get; set; }
         public string Marca { get; set; }
         public int QtdEstoque { get; set; }
-
+        public bool Ativo { get; set; } = true;
         public List<ProdutosVenda>? ProdutosVendas { get; set; }
         public List<Entrada>? Entradas { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? DeletedAt { get; set; }
     }
 }

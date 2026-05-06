@@ -33,11 +33,30 @@ namespace Projeto.LMMM.Api.Controllers
                     Valor = p.Valor,
                     Descricao = p.Descricao,
                     Status = p.Status,
+                    CreatedAt = p.CreatedAt,
                 });
             PagedResponse<PagamentoDto>? response = await pagamentos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
             return StatusCode(200, new { response });
         }
-
+        [HttpGet("{id}")]
+        public async Task<ActionResult<PagamentoDto>> GetPagamentoById(int id)
+        {
+            Pagamento? pagamento = await _context.Pagamentos.FindAsync(id);
+            if (pagamento == null)
+            {
+                return StatusCode(404, new { message = "Pagamento Não Encontrado" });
+            }
+            PagamentoDto pagamentoDto = new PagamentoDto
+            {
+                DataPagamento = pagamento.DataPagamento,
+                DataVencimento = pagamento.DataVencimento,
+                Valor = pagamento.Valor,
+                Descricao = pagamento.Descricao,
+                Status = pagamento.Status,
+                CreatedAt = pagamento.CreatedAt,
+            };
+            return StatusCode(200, new { pagamentoDto });
+        }
         [HttpPost("/pagamentos")]
         public async Task<IActionResult> CreatePagamento([FromBody] CriarPagamentoDto dto)
         {
@@ -48,6 +67,7 @@ namespace Projeto.LMMM.Api.Controllers
                 Valor = dto.Valor,
                 Descricao = dto.Descricao,
                 Status = Status.Pendente,
+                CreatedAt = DateTime.Now,
             };
             _context.Pagamentos.Add(pagamento);
             await _context.SaveChangesAsync();
@@ -105,6 +125,7 @@ namespace Projeto.LMMM.Api.Controllers
                 Valor = dto.Valor,
                 Descricao = dto.Descricao,
                 DataRecebimento = dto.DataRecebimento,
+                CreatedAt = DateTime.Now,
             };
             _context.Recebimentos.Add(recebimento);
             await _context.SaveChangesAsync();
@@ -132,7 +153,7 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return StatusCode(404, new { message = "Recebimento Não Encontrado" });
             }
-            _context.Recebimentos.Remove(recebimento);
+            recebimento.DeletedAt = DateTime.Now;
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Recebimento Deletado Com Sucesso" });
         }

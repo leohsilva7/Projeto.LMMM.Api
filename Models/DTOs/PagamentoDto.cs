@@ -11,6 +11,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public DateTime DataVencimento { get; set; }
         [JsonConverter(typeof(JsonStringEnumConverter))]
         public Status Status { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
     public class CriarPagamentoDto
     {

@@ -13,10 +13,8 @@ namespace Projeto.LMMM.Api.Models.DTOs
         [Required]
         public string Cargo { get; set; }
         [Required]
-        [StringLength(20, MinimumLength = 15)]
         public string Telefone { get; set; }
         [Required]
-        [StringLength(10, MinimumLength = 8)]
         public string Cep { get; set; }
         [Required]
         public string Numero { get; set; }
@@ -30,5 +28,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public string Bairro { get; set; }
         [Required]
         public string Estado { get; set; }
+        public bool Ativo { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

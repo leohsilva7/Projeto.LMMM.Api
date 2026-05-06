@@ -9,6 +9,9 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public DateTime DataHora { get; set; }
         public int Qtd { get; set; }
         public decimal Valor { get; set; }
+        public string? Motivo { get; set; }
+        public bool Saida { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
     public class CriarEntradaDto
     {
@@ -20,5 +23,9 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public int Qtd { get; set; }
         [Required]
         public decimal Valor { get; set; }
+        [Required]
+        public string? Motivo { get; set; }
+        [Required]
+        public bool Saida { get; set; }
     }
 }

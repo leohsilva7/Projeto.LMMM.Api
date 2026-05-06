@@ -36,10 +36,37 @@ namespace Projeto.LMMM.Api.Controllers
                 Complemento = f.Complemento,
                 Rua = f.Rua,
                 Bairro = f.Bairro,
-                Estado = f.Estado
+                Estado = f.Estado,
+                CreatedAt = f.CreatedAt,
             });
             PagedResponse<FuncionarioDto> response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
             return StatusCode(200, new { response });
+        }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<FuncionarioDto>> GetById(int id)
+        {
+            Funcionario? funcionario = await _context.Funcionarios.FindAsync(id);
+            if (funcionario == null)
+            {
+                return NotFound();
+            }
+            FuncionarioDto funcionarioDto = new FuncionarioDto
+            {
+                Nome = funcionario.Nome,
+                Salario = funcionario.Salario,
+                DataNascimento = funcionario.DataNascimento,
+                DataContrato = funcionario.DataContrato,
+                Cargo = funcionario.Cargo,
+                Telefone = funcionario.Telefone,
+                Cep = funcionario.Cep,
+                Numero = funcionario.Numero,
+                Complemento = funcionario.Complemento,
+                Rua = funcionario.Rua,
+                Bairro = funcionario.Bairro,
+                Estado = funcionario.Estado,
+                CreatedAt = funcionario.CreatedAt,
+            };
+            return StatusCode(200, new { funcionarioDto });
         }
         [HttpPost]
         public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
@@ -61,7 +88,8 @@ namespace Projeto.LMMM.Api.Controllers
                 Complemento = dto.Complemento,
                 Rua = dto.Rua,
                 Bairro = dto.Bairro,
-                Estado = dto.Estado
+                Estado = dto.Estado,
+                CreatedAt = DateTime.Now,
             };
             _context.Funcionarios.Add(newFuncionario);
             await _context.SaveChangesAsync();
@@ -100,7 +128,7 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
-            _context.Funcionarios.Remove(funcionario);
+            funcionario.DeletedAt = DateTime.Now;
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Funcionário deletado com sucesso!" });
         }
