@@ -121,7 +121,7 @@ namespace Projeto.LMMM.Api.Controllers
                 };
 
                 _context.Vendas.Add(newVenda);
-                await _context.SaveChangesAsync(); // Salva para gerar o newVenda.Id
+                await _context.SaveChangesAsync();
 
                 Recebimento newRecebimento = new Recebimento
                 {
@@ -132,7 +132,6 @@ namespace Projeto.LMMM.Api.Controllers
                     CreatedAt = agora,
                 };
 
-                // CORREÇÃO: Faltou Adicionar e Salvar o Recebimento
                 _context.Recebimentos.Add(newRecebimento);
                 await _context.SaveChangesAsync();
 
@@ -151,7 +150,6 @@ namespace Projeto.LMMM.Api.Controllers
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // CORREÇÃO: Mover as leituras para dentro da transação com UPDLOCK
                 Venda? venda = await _context.Vendas
                     .FromSqlInterpolated($"SELECT * FROM Vendas WITH (UPDLOCK) WHERE Id = {id}")
                     .Include(v => v.ProdutosVendas)
@@ -169,7 +167,6 @@ namespace Projeto.LMMM.Api.Controllers
                 venda.Valor = dto.ProdutosVenda?.Sum(pv => pv.Qtd * pv.ValorUn) ?? venda.Valor;
                 venda.Status = dto.Status;
 
-                // CORREÇÃO: Limpeza segura de itens antigos (Soft Delete ou Hard Delete dependendo da sua regra)
                 if (dto.ProdutosVenda != null)
                 {
                     _context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
@@ -189,7 +186,6 @@ namespace Projeto.LMMM.Api.Controllers
                 recebimento.Descricao = $"Recebimento referente a venda do cliente {venda.NomeCliente}";
                 _context.Recebimentos.Update(recebimento);
 
-                // CORREÇÃO: Faltou esse SaveChanges antes do Commit
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -204,14 +200,12 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteVenda(int id)
         {
-            // CORREÇÃO: Adicionada a transação para o Delete
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var venda = await _context.Vendas.FindAsync(id);
                 if (venda == null) return NotFound();
 
-                // CORREÇÃO: ToListAsync() para pegar TODOS os produtos da venda
                 var produtosVenda = await _context.ProdutosVendas
                     .Where(pv => pv.VendaId == venda.Id)
                     .ToListAsync();
@@ -221,6 +215,7 @@ namespace Projeto.LMMM.Api.Controllers
 
                 DateTime now = DateTime.Now;
 
+                venda.Status = VendaStatus.Cancelada;
                 venda.DeletedAt = now;
 
                 // Marca todos os itens como deletados
