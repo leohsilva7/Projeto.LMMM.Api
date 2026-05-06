@@ -11,6 +11,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public decimal Valor { get; set; }
         public string? Motivo { get; set; }
         public bool Saida { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
     public class CriarEntradaDto
     {

@@ -16,6 +16,8 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public Categoria Categoria { get; set; }
         public string Marca { get; set; }
         public int QtdEstoque { get; set; }
+        public bool Ativo { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
     public class CriarProdutoDto
     {
@@ -40,6 +42,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public string Marca { get; set; }
         [Required]
         public int QtdEstoque { get; set; }
+        public bool Ativo { get; set; }
     }
     public enum Categoria
     {

@@ -10,5 +10,6 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public string Descricao { get; set; }
         [Required]
         public DateTime DataRecebimento { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

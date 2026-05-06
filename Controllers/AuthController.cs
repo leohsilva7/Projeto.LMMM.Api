@@ -51,6 +51,7 @@ namespace Projeto.LMMM.Api.Controllers
                 Nome = dto.Nome,
                 Email = dto.Email,
                 Senha = BCrypt.Net.BCrypt.HashPassword(dto.Senha),
+                CreatedAt = DateTime.Now
             };
             _context.Usuarios.Add(newUsuario);
             await _context.SaveChangesAsync();

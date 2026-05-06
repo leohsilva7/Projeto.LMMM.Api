@@ -29,5 +29,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public string Estado { get; set; }
         [Required]
         public bool Fornecedor { get; set; }
+        public bool Ativo { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

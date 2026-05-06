@@ -36,9 +36,34 @@ namespace Projeto.LMMM.Api.Controllers
                     Marca = p.Marca,
                     QtdEstoque = p.QtdEstoque,
                     Categoria = p.Categoria,
+                    Ativo = p.Ativo,
                 });
             PagedResponse<ProdutoDto> response = await produtos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
             return StatusCode(200, new { response });
+        }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ProdutoDto>> getById(int id)
+        {
+            var produto = await _context.Produtos.FindAsync(id);
+            if (produto == null)
+            {
+                return NotFound();
+            }
+            ProdutoDto produtoDto = new ProdutoDto
+            {
+                Nome = produto.Nome,
+                NomeFornecedor = produto.Fornecedor.Nome,
+                Descricao = produto.Descricao,
+                Codigo = produto.Codigo,
+                EstoqueMax = produto.EstoqueMax,
+                EstoqueMin = produto.EstoqueMin,
+                Valor = produto.Valor,
+                Marca = produto.Marca,
+                QtdEstoque = produto.QtdEstoque,
+                Categoria = produto.Categoria,
+                Ativo = produto.Ativo,
+            };
+            return StatusCode(200, new { produtoDto });
         }
         [HttpPost]
         public async Task<IActionResult> CreateProduto(CriarProdutoDto produto)
@@ -64,6 +89,8 @@ namespace Projeto.LMMM.Api.Controllers
                 Marca = produto.Marca,
                 QtdEstoque = produto.QtdEstoque,
                 Categoria = produto.Categoria,
+                Ativo = produto.Ativo,
+                CreatedAt = DateTime.Now,
             };
             _context.Add(newProduto);
             await _context.SaveChangesAsync();
@@ -96,6 +123,7 @@ namespace Projeto.LMMM.Api.Controllers
             produto.QtdEstoque = dto.QtdEstoque;
             produto.Marca = dto.Marca;
             produto.Categoria = dto.Categoria;
+            produto.Ativo = dto.Ativo;
 
             _context.Produtos.Update(produto);
             await _context.SaveChangesAsync();
@@ -109,7 +137,7 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
-            _context.Produtos.Remove(produto);
+            produto.DeletedAt = DateTime.Now;
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Produto Deletado com Sucesso" });
         }

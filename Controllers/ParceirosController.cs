@@ -37,9 +37,37 @@ namespace Projeto.LMMM.Api.Controllers
                     Bairro = p.Bairro,
                     Estado = p.Estado,
                     Fornecedor = p.Fornecedor,
+                    Ativo = p.Ativo,
+                    CreatedAt = p.CreatedAt,
                 });
             PagedResponse<ParceiroDto> response = await parceiros.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
             return StatusCode(200, new { response });
+        }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<ParceiroDto>> GetParceiroById(int id)
+        {
+            Parceiro? parceiro = await _context.Parceiros.FindAsync(id);
+            if (parceiro == null)
+            {
+                return NotFound();
+            }
+            ParceiroDto parceiroDto = new ParceiroDto
+            {
+                Nome = parceiro.Nome,
+                Email = parceiro.Email,
+                Documento = parceiro.Documento,
+                Telefone = parceiro.Telefone,
+                Cep = parceiro.Cep,
+                Numero = parceiro.Numero,
+                Complemento = parceiro.Complemento,
+                Rua = parceiro.Rua,
+                Bairro = parceiro.Bairro,
+                Estado = parceiro.Estado,
+                Fornecedor = parceiro.Fornecedor,
+                Ativo = parceiro.Ativo,
+                CreatedAt = parceiro.CreatedAt,
+            };
+            return StatusCode(200, new { parceiroDto });
         }
         [HttpPost]
         public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
@@ -61,6 +89,8 @@ namespace Projeto.LMMM.Api.Controllers
                 Bairro = dto.Bairro,
                 Estado = dto.Estado,
                 Fornecedor = dto.Fornecedor,
+                Ativo = dto.Ativo,
+                CreatedAt = DateTime.Now,
             };
             _context.Parceiros.Add(newParceiro);
             await _context.SaveChangesAsync();
@@ -85,6 +115,7 @@ namespace Projeto.LMMM.Api.Controllers
             parceiro.Bairro = dto.Bairro;
             parceiro.Estado = dto.Estado;
             parceiro.Fornecedor = dto.Fornecedor;
+            parceiro.Ativo = dto.Ativo;
 
             _context.Parceiros.Update(parceiro);
             await _context.SaveChangesAsync();
@@ -98,7 +129,7 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
-            _context.Parceiros.Remove(parceiro);
+            parceiro.DeletedAt = DateTime.Now;
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Parceiro Deletado com Sucesso!" });
         }
