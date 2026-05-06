@@ -156,6 +156,7 @@ namespace Projeto.LMMM.Api.Controllers
                     .FirstOrDefaultAsync();
 
                 if (venda == null) return NotFound(new { message = "Venda Não Encontrada" });
+                if (venda.Status == VendaStatus.Concluida) return StatusCode(400, new { message = "Você Não Pode Alterar uma Venda Concluída" });
 
                 Recebimento? recebimento = await _context.Recebimentos
                     .FirstOrDefaultAsync(r => r.VendaId == venda.Id);

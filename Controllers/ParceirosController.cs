@@ -104,6 +104,10 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
+            if (!parceiro.Ativo)
+            {
+                return StatusCode(400, new { message = "Você Não Pode Atualizar um Parceiro que Não Está Ativo" });
+            }
             parceiro.Nome = dto.Nome;
             parceiro.Email = dto.Email;
             parceiro.Documento = dto.Documento;
