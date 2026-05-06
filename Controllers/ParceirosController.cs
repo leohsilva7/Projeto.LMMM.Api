@@ -107,7 +107,7 @@ namespace Projeto.LMMM.Api.Controllers
             parceiro.Nome = dto.Nome;
             parceiro.Email = dto.Email;
             parceiro.Documento = dto.Documento;
-            parceiro.Telefone = dto.Telefone;   
+            parceiro.Telefone = dto.Telefone;
             parceiro.Cep = dto.Cep;
             parceiro.Numero = dto.Numero;
             parceiro.Complemento = dto.Complemento;

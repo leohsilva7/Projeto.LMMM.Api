@@ -42,6 +42,7 @@ namespace Projeto.LMMM.Api.Controllers
                         CreatedAt = pv.CreatedAt
                     }).ToList(),
                     CreatedAt = v.CreatedAt,
+                    Status = v.Status,
                 });
             PagedResponse<ListVendasDto>? response = await vendas.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
             return StatusCode(200, new { response });
@@ -72,6 +73,7 @@ namespace Projeto.LMMM.Api.Controllers
                     CreatedAt = pv.CreatedAt
                 }).ToList(),
                 CreatedAt = venda.CreatedAt,
+                Status = venda.Status,
             };
             return StatusCode(200, new { vendaResponse });
         }

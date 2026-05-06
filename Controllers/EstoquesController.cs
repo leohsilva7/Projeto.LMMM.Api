@@ -44,13 +44,13 @@ namespace Projeto.LMMM.Api.Controllers
             return StatusCode(200, new { response });
         }
         [HttpGet("{id}")]
-        public async Task<ActionResult<EntradaDto>> GetEntradaById (int id)
+        public async Task<ActionResult<EntradaDto>> GetEntradaById(int id)
         {
             Entrada? entrada = await _context.Entradas
                 .Include(e => e.Produto)
                 .Include(e => e.Produto.Fornecedor)
                 .FirstOrDefaultAsync(e => e.Id == id);
-            if (entrada == null) 
+            if (entrada == null)
             {
                 return NotFound(new { message = "Movimentação de Estoque Não Encontrada" });
             }
@@ -123,7 +123,7 @@ namespace Projeto.LMMM.Api.Controllers
                 // Confirma as alterações
                 await transaction.CommitAsync();
 
-                return StatusCode(201, new { message = responseMessage});
+                return StatusCode(201, new { message = responseMessage });
             }
             catch (Exception)
             {
@@ -213,7 +213,7 @@ namespace Projeto.LMMM.Api.Controllers
 
                 await transaction.CommitAsync();
 
-                return StatusCode(200, new { message = responseMessage});
+                return StatusCode(200, new { message = responseMessage });
             }
             catch (Exception)
             {
