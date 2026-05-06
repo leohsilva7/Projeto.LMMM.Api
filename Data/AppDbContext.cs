@@ -1,5 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 using Projeto.LMMM.Api.Models;
+using System.Linq.Expressions;
 
 namespace Projeto.LMMM.Api.Data
 {
@@ -8,6 +10,7 @@ namespace Projeto.LMMM.Api.Data
         public AppDbContext(DbContextOptions options) : base(options)
         {
         }
+
         public DbSet<Usuario> Usuarios { get; set; }
         public DbSet<Parceiro> Parceiros { get; set; }
         public DbSet<Produto> Produtos { get; set; }
@@ -18,5 +21,30 @@ namespace Projeto.LMMM.Api.Data
         public DbSet<Recebimento> Recebimentos { get; set; }
         public DbSet<Funcionario> Funcionarios { get; set; }
         public DbSet<Holerite> Holerites { get; set; }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Aplica o filtro global para todas as entidades que implementam ISoftDeletable
+            foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+            {
+                if (typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
+                {
+                    modelBuilder.Entity(entityType.ClrType)
+                        .HasQueryFilter(ConvertFilterExpression(entityType.ClrType));
+                }
+            }
+        }
+
+        // Método auxiliar para criar a expressão de filtro x => x.DataDelecao == null
+        private static LambdaExpression ConvertFilterExpression(Type type)
+        {
+            var parameter = Expression.Parameter(type, "e");
+            var property = Expression.Property(parameter, nameof(ISoftDeletable.DeletedAt));
+            var nullConstant = Expression.Constant(null, typeof(DateTime?));
+            var comparison = Expression.Equal(property, nullConstant);
+            return Expression.Lambda(comparison, parameter);
+        }
     }
 }

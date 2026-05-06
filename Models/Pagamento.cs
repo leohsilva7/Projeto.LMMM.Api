@@ -1,6 +1,8 @@
-﻿namespace Projeto.LMMM.Api.Models
+﻿using Projeto.LMMM.Api.Interfaces;
+
+namespace Projeto.LMMM.Api.Models
 {
-    public class Pagamento
+    public class Pagamento : ISoftDeletable
     {
         public int Id { get; set; }
         public int? HoleriteId { get; set; }
@@ -10,6 +12,8 @@
         public string Descricao { get; set; }
         public DateTime DataVencimento { get; set; }
         public Status Status { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? DeletedAt { get; set; }
     }
     public enum Status
     {
@@ -17,4 +21,4 @@
         Pago,
         Atrasado
     }
-}               
+}

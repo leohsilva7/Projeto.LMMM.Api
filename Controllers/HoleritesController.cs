@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
+using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
+using Projeto.LMMM.Api.Models.DTOs.Pagination;
 
 namespace Projeto.LMMM.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class HoleritesController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -15,10 +19,21 @@ namespace Projeto.LMMM.Api.Controllers
         {
             _context = context;
         }
-        [HttpGet]
-        public async Task<ActionResult<List<HoleriteDto>>> GetHolerites()
+        private decimal CalcularSalarioLiquido(decimal salarioBase, CreateHoleriteDto holerite)
         {
-            List<HoleriteDto>? holerites = await _context.Holerites
+            decimal salarioLiquido = salarioBase
+                + (holerite.HorasExtra * (salarioBase / 160))
+                + (salarioBase * (holerite.Beneficios / 100))
+                - (salarioBase * (holerite.Outros / 100))
+                - (salarioBase * (holerite.INSS / 100))
+                - (salarioBase * (holerite.IRRF / 100));
+            return salarioLiquido;
+        }
+        [HttpGet]
+        public async Task<ActionResult<List<HoleriteDto>>> GetHolerites([FromQuery] PaginationFilter filter)
+        {
+            PaginationFilter validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
+            IQueryable<HoleriteDto>? holerites = _context.Holerites
                 .Include(h => h.Funcionario)
                 .Select(h => new HoleriteDto
                 {
@@ -30,112 +45,183 @@ namespace Projeto.LMMM.Api.Controllers
                     IRRF = h.IRRF,
                     Beneficios = h.Beneficios,
                     Outros = h.Outros,
-                    SalarioLiquido = h.SalarioLiquido
-                })
-                .ToListAsync();
-            return StatusCode(200, new { holerites });
+                    SalarioLiquido = h.SalarioLiquido,
+                    CreatedAt = h.CreatedAt,
+                });
+            PagedResponse<HoleriteDto> response = await holerites.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
+            return StatusCode(200, new { response });
         }
-        [HttpPost]
-        public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto holerite)
+        [HttpGet("{id}")]
+        public async Task<ActionResult<HoleriteDto>> GetHoleriteById(int id)
         {
-            Funcionario? funcionario = await _context.Funcionarios.FindAsync(holerite.FuncionarioId);
-            if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
-
-            decimal salarioLiquido = funcionario.Salario
-                + (holerite.HorasExtra * (funcionario.Salario / 160))
-                + (funcionario.Salario * (holerite.Beneficios / 100))
-                + (funcionario.Salario * (holerite.Outros / 100))
-                - (funcionario.Salario * (holerite.INSS / 100))
-                - (funcionario.Salario * (holerite.IRRF / 100));
-
-            Holerite newHolerite = new Holerite
+            Holerite? holerite = await _context.Holerites
+                .Include(h => h.Funcionario)
+                .FirstOrDefaultAsync(h => h.Id == id);
+            if (holerite == null)
             {
-                FuncionarioId = holerite.FuncionarioId,
-                Referencia = holerite.MesReferencia,
-                HoraExtra = holerite.HorasExtra,
-                SalarioBase = funcionario.Salario,
+                return NotFound(new { message = "Holerite Não Encontrado" });
+            }
+            HoleriteDto holeriteDto = new HoleriteDto
+            {
+                NomeFuncionario = holerite.Funcionario.Nome,
+                MesReferencia = holerite.Referencia,
+                HorasExtra = holerite.HoraExtra,
+                SalarioBase = holerite.SalarioBase,
                 INSS = holerite.INSS,
                 IRRF = holerite.IRRF,
                 Beneficios = holerite.Beneficios,
                 Outros = holerite.Outros,
-                SalarioLiquido = salarioLiquido,
+                SalarioLiquido = holerite.SalarioLiquido,
+                CreatedAt = holerite.CreatedAt,
             };
-
-            _context.Holerites.Add(newHolerite);
-            await _context.SaveChangesAsync();
-
-            Pagamento newPagamento = new Pagamento
+            return StatusCode(200, new { holeriteDto });
+        }
+        [HttpPost]
+        public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto dto)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                HoleriteId = newHolerite.Id,
-                DataPagamento = holerite.DataPagamento,
-                DataVencimento = holerite.DataVencimento,
-                Descricao = $"Pagamento referente ao holerite do mês {holerite.MesReferencia:MM/yyyy} para o funcionário {funcionario.Nome}",
-                Valor = salarioLiquido,
-                Status = Status.Pendente,
-            };
-            _context.Pagamentos.Add(newPagamento);
-            await _context.SaveChangesAsync();
+                var funcionario = await _context.Funcionarios
+                    .FromSqlInterpolated($"SELECT * FROM Funcionarios WITH (UPDLOCK) WHERE Id = {dto.FuncionarioId}")
+                    .FirstOrDefaultAsync();
 
-            return StatusCode(201, new { message = "Holerite criado com sucesso!" });
+                if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
+                decimal salarioLiquido = CalcularSalarioLiquido(funcionario.Salario, dto);
+
+                Holerite newHolerite = new Holerite
+                {
+                    FuncionarioId = dto.FuncionarioId,
+                    Referencia = dto.MesReferencia,
+                    HoraExtra = dto.HorasExtra,
+                    SalarioBase = funcionario.Salario,
+                    INSS = dto.INSS,
+                    IRRF = dto.IRRF,
+                    Beneficios = dto.Beneficios,
+                    Outros = dto.Outros,
+                    SalarioLiquido = salarioLiquido,
+                    CreatedAt = DateTime.Now,
+                };
+
+                _context.Holerites.Add(newHolerite);
+
+                await _context.SaveChangesAsync();
+
+                Pagamento newPagamento = new Pagamento
+                {
+                    HoleriteId = newHolerite.Id,
+                    DataPagamento = dto.DataPagamento,
+                    DataVencimento = dto.DataVencimento,
+                    Descricao = $"Pagamento de Salário Refente a: {dto.MesReferencia:MM/yyyy} - {funcionario.Nome}",
+                    Valor = salarioLiquido,
+                    Status = Status.Pendente,
+                };
+
+                _context.Pagamentos.Add(newPagamento);
+                await _context.SaveChangesAsync();
+
+                await transaction.CommitAsync();
+
+                return StatusCode(201, new { message = "Holerite e Título Financeiro criados!" });
+            }
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, "Erro interno ao gerar folha.");
+            }
         }
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateHolerite(int id, [FromBody] CreateHoleriteDto dto)
         {
-            Holerite? holeriteToUpdate = await _context.Holerites.FindAsync(id);
-            if (holeriteToUpdate == null) return NotFound();
-
-            Funcionario? funcionario = await _context.Funcionarios.FindAsync(dto.FuncionarioId);
-            if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
-
-            Pagamento? pagamento = _context.Pagamentos.Where(p => p.HoleriteId == holeriteToUpdate.Id).First();
-
-            decimal salarioLiquido = funcionario.Salario
-                + (dto.HorasExtra * (funcionario.Salario / 160))
-                + (funcionario.Salario * (dto.Beneficios / 100))
-                - (funcionario.Salario * (dto.Outros / 100))
-                - (funcionario.Salario * (dto.INSS / 100))
-                - (funcionario.Salario * (dto.IRRF / 100));
-
-            holeriteToUpdate.FuncionarioId = dto.FuncionarioId;
-            holeriteToUpdate.Referencia = dto.MesReferencia;
-            holeriteToUpdate.HoraExtra = dto.HorasExtra;
-            holeriteToUpdate.SalarioBase = funcionario.Salario;
-            holeriteToUpdate.INSS = dto.INSS;
-            holeriteToUpdate.IRRF = dto.IRRF;
-            holeriteToUpdate.Beneficios = dto.Beneficios;
-            holeriteToUpdate.Outros = dto.Outros;
-            holeriteToUpdate.SalarioLiquido = salarioLiquido;
-
-            _context.Holerites.Update(holeriteToUpdate);
-
-            if (pagamento != null)
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                pagamento.HoleriteId = holeriteToUpdate.Id;
-                pagamento.DataPagamento = dto.DataPagamento;
-                pagamento.DataVencimento = dto.DataVencimento;
-                pagamento.Descricao = $"Pagamento referente ao holerite do mês {dto.MesReferencia:MM/yyyy} para o funcionário {funcionario.Nome}";
-                pagamento.Valor = salarioLiquido;
-                pagamento.Status = Status.Pendente;
+                // 1. Lock no Holerite que está sendo editado
+                var holeriteToUpdate = await _context.Holerites
+                    .FromSqlInterpolated($"SELECT * FROM Holerites WITH (UPDLOCK) WHERE Id = {id}")
+                    .FirstOrDefaultAsync();
 
-                _context.Pagamentos.Update(pagamento);
+                if (holeriteToUpdate == null) return NotFound();
+
+                // 2. Busca o Pagamento vinculado e verifica o status
+                var pagamento = await _context.Pagamentos
+                    .FirstOrDefaultAsync(p => p.HoleriteId == holeriteToUpdate.Id);
+
+                if (pagamento != null && pagamento.Status == Status.Pago)
+                {
+                    return BadRequest(new { message = "Não é possível alterar um holerite que já foi PAGO." });
+                }
+
+                var funcionario = await _context.Funcionarios
+                    .FromSqlInterpolated($"SELECT * FROM Funcionarios WITH (UPDLOCK) WHERE Id = {dto.FuncionarioId}")
+                    .FirstOrDefaultAsync();
+
+                if (funcionario == null) return NotFound(new { message = "Funcionário não encontrado!" });
+
+                decimal novoSalarioLiquido = CalcularSalarioLiquido(funcionario.Salario, dto);
+
+                holeriteToUpdate.FuncionarioId = dto.FuncionarioId;
+                holeriteToUpdate.Referencia = dto.MesReferencia;
+                holeriteToUpdate.HoraExtra = dto.HorasExtra;
+                holeriteToUpdate.SalarioBase = funcionario.Salario;
+                holeriteToUpdate.INSS = dto.INSS;
+                holeriteToUpdate.IRRF = dto.IRRF;
+                holeriteToUpdate.Beneficios = dto.Beneficios;
+                holeriteToUpdate.Outros = dto.Outros;
+                holeriteToUpdate.SalarioLiquido = novoSalarioLiquido;
+
+                _context.Holerites.Update(holeriteToUpdate);
+
+                if (pagamento != null)
+                {
+                    pagamento.DataPagamento = dto.DataPagamento;
+                    pagamento.DataVencimento = dto.DataVencimento;
+                    pagamento.Descricao = $"Pagamento holerite {dto.MesReferencia:MM/yyyy} - {funcionario.Nome} (ATUALIZADO)";
+                    pagamento.Valor = novoSalarioLiquido;
+
+                    _context.Pagamentos.Update(pagamento);
+                }
+
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new { message = "Holerite e Título Financeiro atualizados com sucesso!" });
             }
-            await _context.SaveChangesAsync();
-            return StatusCode(200, new { message = "Holerite atualizado com sucesso!" });
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                return StatusCode(500, "Erro ao atualizar o holerite.");
+            }
         }
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteHolerite(int id)
         {
-            Holerite? holerite = await _context.Holerites.FindAsync(id);
-            if (holerite == null) return NotFound();
-            Pagamento? pagamento = await _context.Pagamentos.Where(p => p.HoleriteId == holerite.Id).FirstOrDefaultAsync();
-            if (pagamento != null)
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            try
             {
-                _context.Pagamentos.Remove(pagamento);
+                var holerite = await _context.Holerites.FindAsync(id);
+                if (holerite == null) return NotFound();
+
+                var agora = DateTime.UtcNow;
+                holerite.DeletedAt = agora;
+
+                var pagamento = await _context.Pagamentos
+                    .FirstOrDefaultAsync(p => p.HoleriteId == id && p.Status == Status.Pendente);
+
+                if (pagamento != null)
+                {
+                    pagamento.DeletedAt = agora;
+                }
                 await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                return Ok(new { message = "Holerite e Pagamento removidos." });
             }
-            _context.Holerites.Remove(holerite);
-            await _context.SaveChangesAsync();
-            return StatusCode(200, new { message = "Holerite deletado com sucesso!" });
+            catch (Exception)
+            {
+                await transaction.RollbackAsync();
+                throw;
+            }
         }
     }
 }

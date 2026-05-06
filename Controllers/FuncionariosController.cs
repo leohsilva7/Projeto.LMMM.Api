@@ -1,13 +1,17 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
+using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
+using Projeto.LMMM.Api.Models.DTOs.Pagination;
 
 namespace Projeto.LMMM.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class FuncionariosController : ControllerBase
     {
         private readonly AppDbContext _context;
@@ -16,9 +20,10 @@ namespace Projeto.LMMM.Api.Controllers
             _context = context;
         }
         [HttpGet]
-        public async Task<ActionResult<List<FuncionarioDto>>> GetAll()
+        public async Task<ActionResult<List<FuncionarioDto>>> GetAll([FromQuery] PaginationFilter filter)
         {
-            var funcionarios = await _context.Funcionarios.Select(f => new FuncionarioDto
+            PaginationFilter validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
+            IQueryable<FuncionarioDto>? funcionarios = _context.Funcionarios.Select(f => new FuncionarioDto
             {
                 Nome = f.Nome,
                 Salario = f.Salario,
@@ -31,14 +36,46 @@ namespace Projeto.LMMM.Api.Controllers
                 Complemento = f.Complemento,
                 Rua = f.Rua,
                 Bairro = f.Bairro,
-                Estado = f.Estado
-            }).ToListAsync();
-            return StatusCode(200, new { funcionarios });
+                Estado = f.Estado,
+                CreatedAt = f.CreatedAt,
+            });
+            PagedResponse<FuncionarioDto> response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
+            return StatusCode(200, new { response });
+        }
+        [HttpGet("{id}")]
+        public async Task<ActionResult<FuncionarioDto>> GetById(int id)
+        {
+            Funcionario? funcionario = await _context.Funcionarios.FindAsync(id);
+            if (funcionario == null)
+            {
+                return NotFound();
+            }
+            FuncionarioDto funcionarioDto = new FuncionarioDto
+            {
+                Nome = funcionario.Nome,
+                Salario = funcionario.Salario,
+                DataNascimento = funcionario.DataNascimento,
+                DataContrato = funcionario.DataContrato,
+                Cargo = funcionario.Cargo,
+                Telefone = funcionario.Telefone,
+                Cep = funcionario.Cep,
+                Numero = funcionario.Numero,
+                Complemento = funcionario.Complemento,
+                Rua = funcionario.Rua,
+                Bairro = funcionario.Bairro,
+                Estado = funcionario.Estado,
+                CreatedAt = funcionario.CreatedAt,
+            };
+            return StatusCode(200, new { funcionarioDto });
         }
         [HttpPost]
         public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
         {
-            var newFuncionario = new Funcionario
+            if (await _context.Funcionarios.AnyAsync(f => f.Nome == dto.Nome && f.DataNascimento == dto.DataNascimento))
+            {
+                return StatusCode(400, new { message = "Funcionário já existe!" });
+            }
+            Funcionario newFuncionario = new Funcionario
             {
                 Nome = dto.Nome,
                 Salario = dto.Salario,
@@ -51,7 +88,8 @@ namespace Projeto.LMMM.Api.Controllers
                 Complemento = dto.Complemento,
                 Rua = dto.Rua,
                 Bairro = dto.Bairro,
-                Estado = dto.Estado
+                Estado = dto.Estado,
+                CreatedAt = DateTime.Now,
             };
             _context.Funcionarios.Add(newFuncionario);
             await _context.SaveChangesAsync();
@@ -90,7 +128,7 @@ namespace Projeto.LMMM.Api.Controllers
             {
                 return NotFound();
             }
-            _context.Funcionarios.Remove(funcionario);
+            funcionario.DeletedAt = DateTime.Now;
             await _context.SaveChangesAsync();
             return StatusCode(200, new { message = "Funcionário deletado com sucesso!" });
         }

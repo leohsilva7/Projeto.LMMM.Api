@@ -1,13 +1,14 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 
 namespace Projeto.LMMM.Api.Models
 {
     // Atributos para garantir que o email e o documento sejam únicos no banco de dados
     [Index(nameof(Email), IsUnique = true)]
     [Index(nameof(Documento), IsUnique = true)]
-
+    [Index(nameof(Telefone), IsUnique = true)]
     // Essa model identifica um parceiro de negócio, como um fornecedor ou cliente.
-    public class Parceiro
+    public class Parceiro : ISoftDeletable
     {
         public int Id { get; set; }
         public string Nome { get; set; }
@@ -22,7 +23,10 @@ namespace Projeto.LMMM.Api.Models
         public string Rua { get; set; }
         public string Bairro { get; set; }
         public string Estado { get; set; }
-        public string Tipo { get; set; }
+        public bool Fornecedor { get; set; }
+        public bool Ativo { get; set; } = true;
         public List<Produto>? Produtos { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? DeletedAt { get; set; }
     }
 }

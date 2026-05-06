@@ -17,6 +17,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public decimal Outros { get; set; }
 
         public decimal SalarioLiquido { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
     public class CreateHoleriteDto
     {

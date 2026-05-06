@@ -28,5 +28,7 @@ namespace Projeto.LMMM.Api.Models.DTOs
         public string Bairro { get; set; }
         [Required]
         public string Estado { get; set; }
+        public bool Ativo { get; set; }
+        public DateTime CreatedAt { get; set; }
     }
 }

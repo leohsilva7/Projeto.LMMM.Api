@@ -1,11 +1,22 @@
-﻿namespace Projeto.LMMM.Api.Models
+﻿using Projeto.LMMM.Api.Interfaces;
+
+namespace Projeto.LMMM.Api.Models
 {
-    public class Venda
+    public class Venda : ISoftDeletable
     {
         public int Id { get; set; }
         public DateTime DataHora { get; set; }
         public decimal Valor { get; set; }
         public string NomeCliente { get; set; }
         public List<ProdutosVenda>? ProdutosVendas { get; set; }
+        public VendaStatus Status { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.Now;
+        public DateTime? DeletedAt { get; set; }
+    }
+    public enum VendaStatus
+    {
+        Pendente,
+        Concluida,
+        Cancelada
     }
 }
