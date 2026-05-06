@@ -1,5 +1,9 @@
-﻿namespace Projeto.LMMM.Api.Models
+﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Models.DTOs;
+
+namespace Projeto.LMMM.Api.Models
 {
+    [Index(nameof(Codigo), IsUnique = true)]
     public class Produto
     {
         public int Id { get; set; }
@@ -11,7 +15,7 @@
         public int EstoqueMin { get; set; }
         public int EstoqueMax { get; set; }
         public decimal Valor { get; set; }
-        public string Categoria { get; set; }
+        public Categoria Categoria { get; set; }
         public string Marca { get; set; }
         public int QtdEstoque { get; set; }
 

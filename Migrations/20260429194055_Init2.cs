@@ -6,7 +6,11 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Projeto.LMMM.Api.Migrations
 {
     /// <inheritdoc />
+<<<<<<<< HEAD:Migrations/20260429194055_Init2.cs
     public partial class Init2 : Migration
+========
+    public partial class Fix : Migration
+>>>>>>>> a3e500a71412de390e370751cb0bfbef801be7ee:Migrations/20260429194211_Fix.cs
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)

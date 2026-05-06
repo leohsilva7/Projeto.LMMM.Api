@@ -1,5 +1,8 @@
-﻿namespace Projeto.LMMM.Api.Models
+﻿using Microsoft.EntityFrameworkCore;
+
+namespace Projeto.LMMM.Api.Models
 {
+    [Index(nameof(Telefone), IsUnique = true)]
     public class Funcionario
     {
         public int Id { get; set; }

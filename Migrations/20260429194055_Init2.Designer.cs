@@ -12,8 +12,13 @@ using Projeto.LMMM.Api.Data;
 namespace Projeto.LMMM.Api.Migrations
 {
     [DbContext(typeof(AppDbContext))]
+<<<<<<<< HEAD:Migrations/20260429194055_Init2.Designer.cs
     [Migration("20260429194055_Init2")]
     partial class Init2
+========
+    [Migration("20260429194211_Fix")]
+    partial class Fix
+>>>>>>>> a3e500a71412de390e370751cb0bfbef801be7ee:Migrations/20260429194211_Fix.Designer.cs
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
