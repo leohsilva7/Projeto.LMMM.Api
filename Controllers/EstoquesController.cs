@@ -70,12 +70,9 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateEntrada(CriarEntradaDto dto)
         {
-            // Inicia a transação para garantir atomicidade
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Lock Pessimista: Evita Race Conditions travando a linha até o fim da transação.
-                // NOTA: Se usar SQL Server, use WITH (UPDLOCK). Se for PostgreSQL/MySQL, use FOR UPDATE.
                 var produto = await _context.Produtos
                     .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {dto.ProdutoId}")
                     .FirstOrDefaultAsync();
@@ -96,7 +93,7 @@ namespace Projeto.LMMM.Api.Controllers
                     ProdutoId = dto.ProdutoId,
                     DataHora = dto.DataHora,
                     Qtd = dto.Qtd,
-                    Valor = dto.Valor,
+                    Valor = produto.Valor * dto.Qtd,
                     Saida = dto.Saida,
                     Motivo = dto.Motivo,
                     CreatedAt = DateTime.Now,
@@ -114,7 +111,6 @@ namespace Projeto.LMMM.Api.Controllers
 
                 string responseMessage = "Movimentação Adicionada com Sucesso!";
 
-                // Assumindo que seu modelo Produto tem uma propriedade EstoqueMinimo
                 if (produto.QtdEstoque <= produto.EstoqueMin)
                 {
                     responseMessage = "Movimentação Adicionada com Sucesso. ATENÇÃO: O ESTOQUE ATINGIU OU ESTÁ ABAIXO DO LIMITE MÍNIMO";
@@ -128,7 +124,7 @@ namespace Projeto.LMMM.Api.Controllers
             catch (Exception)
             {
                 await transaction.RollbackAsync();
-                throw; // Deixe o middleware de tratamento de erros global capturar ou retorne um 500.
+                throw;
             }
         }
 
@@ -138,7 +134,6 @@ namespace Projeto.LMMM.Api.Controllers
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // Busca a movimentação original sem rastreamento para podermos comparar os valores
                 var movimentacaoAntiga = await _context.Entradas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
 
                 if (movimentacaoAntiga == null)
@@ -158,7 +153,7 @@ namespace Projeto.LMMM.Api.Controllers
                     produtoAntigo.QtdEstoque -= movimentacaoAntiga.Qtd;
 
                 _context.Produtos.Update(produtoAntigo);
-                await _context.SaveChangesAsync(); // Salva a reversão antes de aplicar a nova
+                await _context.SaveChangesAsync();
 
                 // Define qual produto será atualizado (pode ser o mesmo ou um novo)
                 Produto produtoParaAtualizar;
@@ -177,13 +172,11 @@ namespace Projeto.LMMM.Api.Controllers
                         return StatusCode(404, new { message = "Novo Produto não encontrado" });
                 }
 
-                // Valida limite de estoque para o novo cenário
                 if (dto.Saida && dto.Qtd > produtoParaAtualizar.QtdEstoque)
                 {
                     return BadRequest(new { errors = new { Qtd = $"Estoque Insuficiente. Estoque Atual: {produtoParaAtualizar.QtdEstoque}" } });
                 }
 
-                // Aplica a nova movimentação
                 if (dto.Saida)
                     produtoParaAtualizar.QtdEstoque -= dto.Qtd;
                 else
@@ -191,14 +184,13 @@ namespace Projeto.LMMM.Api.Controllers
 
                 _context.Produtos.Update(produtoParaAtualizar);
 
-                // Atualiza a entidade de movimentação
                 var entradaParaAtualizar = await _context.Entradas.FindAsync(id);
                 if (entradaParaAtualizar == null) return NotFound(new { message = "Movimentação Não Encontrada" });
 
                 entradaParaAtualizar.ProdutoId = dto.ProdutoId;
                 entradaParaAtualizar.DataHora = dto.DataHora;
                 entradaParaAtualizar.Qtd = dto.Qtd;
-                entradaParaAtualizar.Valor = dto.Valor;
+                entradaParaAtualizar.Valor = produtoParaAtualizar.Valor * dto.Qtd;
                 entradaParaAtualizar.Saida = dto.Saida;
                 entradaParaAtualizar.Motivo = dto.Motivo;
 

@@ -105,7 +105,7 @@ namespace Projeto.LMMM.Api.Controllers
             }
             if (!funcionario.Ativo)
             {
-                return StatusCode(400, new { message = "Você não Pode Atualizar um Funcinário Desativado." });
+                return StatusCode(400, new { message = "Você não Pode Atualizar um Funcionário Desativado." });
             }
             funcionario.Nome = dto.Nome;
             funcionario.Salario = dto.Salario;

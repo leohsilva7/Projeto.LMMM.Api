@@ -27,6 +27,18 @@ namespace Projeto.LMMM.Api.Data
         {
             base.OnModelCreating(modelBuilder);
 
+            modelBuilder.Entity<ProdutosVenda>()
+                .HasOne(pv => pv.Produto)
+                .WithMany(p => p.ProdutosVendas)
+                .HasForeignKey(pv => pv.ProdutoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProdutosVenda>()
+                .HasOne(pv => pv.Venda)
+                .WithMany(v => v.ProdutosVendas)
+                .HasForeignKey(pv => pv.VendaId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             // Aplica o filtro global para todas as entidades que implementam ISoftDeletable
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())
             {
