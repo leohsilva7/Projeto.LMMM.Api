@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
 using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
@@ -35,7 +36,7 @@ namespace Projeto.LMMM.Api.Controllers
                     Valor = p.Valor,
                     Marca = p.Marca,
                     QtdEstoque = p.QtdEstoque,
-                    Categoria = p.Categoria,
+                    Categoria = p.Categoria.Nome,
                     Ativo = p.Ativo,
                 });
             PagedResponse<ProdutoDto> response = await produtos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
@@ -60,7 +61,7 @@ namespace Projeto.LMMM.Api.Controllers
                 Valor = produto.Valor,
                 Marca = produto.Marca,
                 QtdEstoque = produto.QtdEstoque,
-                Categoria = produto.Categoria,
+                Categoria = produto.Categoria.Nome,
                 Ativo = produto.Ativo,
             };
             return StatusCode(200, new { produtoDto });
@@ -88,7 +89,7 @@ namespace Projeto.LMMM.Api.Controllers
                 Valor = produto.Valor,
                 Marca = produto.Marca,
                 QtdEstoque = produto.QtdEstoque,
-                Categoria = produto.Categoria,
+                CategoriaId = produto.CategoriaId,
                 Ativo = produto.Ativo,
                 CreatedAt = DateTime.Now,
             };
@@ -103,6 +104,10 @@ namespace Projeto.LMMM.Api.Controllers
             if (produto == null)
             {
                 return NotFound();
+            }
+            if (!produto.Ativo)
+            {
+                return StatusCode(400, new { message = "Você não Pode Atualizar Um Produto Desativado" });
             }
             Parceiro? parceiro = await _context.Parceiros.FindAsync(produto.FornecedorId);
             if (parceiro == null)
@@ -122,7 +127,7 @@ namespace Projeto.LMMM.Api.Controllers
             produto.EstoqueMax = dto.EstoqueMax;
             produto.QtdEstoque = dto.QtdEstoque;
             produto.Marca = dto.Marca;
-            produto.Categoria = dto.Categoria;
+            produto.CategoriaId = dto.CategoriaId;
             produto.Ativo = dto.Ativo;
 
             _context.Produtos.Update(produto);

@@ -7,7 +7,8 @@ namespace Projeto.LMMM.Api.Models
         public int Id { get; set; }
         public DateTime DataHora { get; set; }
         public decimal Valor { get; set; }
-        public string NomeCliente { get; set; }
+        public int ParceiroId { get; set; }
+        public Parceiro? Cliente { get; set; }
         public List<ProdutosVenda>? ProdutosVendas { get; set; }
         public VendaStatus Status { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;

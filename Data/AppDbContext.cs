@@ -12,6 +12,7 @@ namespace Projeto.LMMM.Api.Data
         }
 
         public DbSet<Usuario> Usuarios { get; set; }
+        public DbSet<Categoria> Categorias { get; set; }
         public DbSet<Parceiro> Parceiros { get; set; }
         public DbSet<Produto> Produtos { get; set; }
         public DbSet<Entrada> Entradas { get; set; }
@@ -25,6 +26,18 @@ namespace Projeto.LMMM.Api.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<ProdutosVenda>()
+                .HasOne(pv => pv.Produto)
+                .WithMany(p => p.ProdutosVendas)
+                .HasForeignKey(pv => pv.ProdutoId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ProdutosVenda>()
+                .HasOne(pv => pv.Venda)
+                .WithMany(v => v.ProdutosVendas)
+                .HasForeignKey(pv => pv.VendaId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // Aplica o filtro global para todas as entidades que implementam ISoftDeletable
             foreach (var entityType in modelBuilder.Model.GetEntityTypes())

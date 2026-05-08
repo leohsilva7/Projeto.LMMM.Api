@@ -16,14 +16,14 @@ namespace Projeto.LMMM.Api.Models.DTOs
     public class VendaDto
     {
         [Required]
-        public string NomeCliente { get; set; }
+        public int ParceiroId { get; set; }
         [Required]
         public List<CriarProdutosVendaDto>? ProdutosVenda { get; set; }
     }
     public class AtualizarVendaDto
     {
         [Required]
-        public string NomeCliente { get; set; }
+        public int ParceiroId { get; set; }
         [Required]
         public List<CriarProdutosVendaDto>? ProdutosVenda { get; set; }
         [Required]

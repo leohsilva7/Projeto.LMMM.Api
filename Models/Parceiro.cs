@@ -26,6 +26,7 @@ namespace Projeto.LMMM.Api.Models
         public bool Fornecedor { get; set; }
         public bool Ativo { get; set; } = true;
         public List<Produto>? Produtos { get; set; }
+        public List<Venda>? Vendas { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
         public DateTime? DeletedAt { get; set; }
     }

@@ -26,16 +26,17 @@ namespace Projeto.LMMM.Api.Controllers
             PaginationFilter validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
             IQueryable<ListVendasDto>? vendas = _context.Vendas
                 .Include(v => v.ProdutosVendas)
+                .Include(v => v.Cliente)
                 .Select(v => new ListVendasDto
                 {
                     DataHora = v.DataHora,
                     Valor = v.Valor,
-                    NomeCliente = v.NomeCliente,
+                    NomeCliente = v.Cliente.Nome,
                     ProdutosVendas = v.ProdutosVendas
                     .Select(pv => new ProdutosVendaDto
                     {
                         ProdutoId = pv.ProdutoId,
-                        NomeCliente = v.NomeCliente,
+                        NomeCliente = v.Cliente.Nome,
                         DataHora = pv.DataHora,
                         ValorUn = pv.ValorUn,
                         Qtd = pv.Qtd,
@@ -59,14 +60,14 @@ namespace Projeto.LMMM.Api.Controllers
             }
             ListVendasDto? vendaResponse = new ListVendasDto
             {
-                NomeCliente = venda.NomeCliente,
+                NomeCliente = venda.Cliente.Nome,
                 DataHora = venda.DataHora,
                 Valor = venda.Valor,
                 ProdutosVendas = venda.ProdutosVendas
                 .Select(pv => new ProdutosVendaDto
                 {
                     ProdutoId = pv.ProdutoId,
-                    NomeCliente = venda.NomeCliente,
+                    NomeCliente = venda.Cliente.Nome,
                     DataHora = pv.DataHora,
                     ValorUn = pv.ValorUn,
                     Qtd = pv.Qtd,
@@ -80,6 +81,12 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpPost]
         public async Task<IActionResult> CreateVenda(VendaDto dto)
         {
+            Parceiro? parceiro = await _context.Parceiros
+                .FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
+            if (parceiro == null || !parceiro.Ativo)
+            {
+                return NotFound(new { message = "Cliente não Encontrado ou Desvinculado" });
+            }
             if (dto.ProdutosVenda == null || !dto.ProdutosVenda.Any())
             {
                 return BadRequest(new { message = "A venda deve possuir pelo menos um produto" });
@@ -94,45 +101,62 @@ namespace Projeto.LMMM.Api.Controllers
                     .Where(p => produtoIdDto.Contains(p.Id))
                     .CountAsync();
 
-                if (produtoIdDB != produtoIdDto.Count)
-                {
-                    return BadRequest(new { message = "Um ou mais produtos não existem" });
-                }
+                var produtos = await _context.Produtos
+                    .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id IN ({string.Join(",", produtoIdDto)})")
+                    .ToDictionaryAsync(p => p.Id);
 
+                decimal totalVenda = 0;
                 DateTime agora = DateTime.Now;
 
-                List<ProdutosVenda> itens = dto.ProdutosVenda.Select(pv => new ProdutosVenda
+                List<ProdutosVenda> itens = new List<ProdutosVenda>();
+
+                foreach (var itemDto in dto.ProdutosVenda)
                 {
-                    ProdutoId = pv.ProdutoId,
-                    DataHora = agora,
-                    Qtd = pv.Qtd,
-                    ValorUn = pv.ValorUn,
-                    CreatedAt = agora,
-                }).ToList();
+                    if (!produtos.TryGetValue(itemDto.ProdutoId, out var produto))
+                    {
+                        return BadRequest(new { message = $"Produto ID {itemDto.ProdutoId} não encontrado" });
+                    }
+                    if (produto.QtdEstoque < itemDto.Qtd)
+                    {
+                        return BadRequest(new { message = $"Estoque Insuficiente para o Produto {produto.Nome}. Atual: {produto.QtdEstoque}" });
+                    }
+                    produto.QtdEstoque -= itemDto.Qtd;
+
+                    var subtotal = itemDto.Qtd * itemDto.ValorUn;
+                    totalVenda += subtotal;
+
+                    itens.Add(new ProdutosVenda
+                    {
+                        ProdutoId = itemDto.ProdutoId,
+                        DataHora = agora,
+                        Qtd = itemDto.Qtd,
+                        ValorUn = itemDto.ValorUn,
+                        CreatedAt = agora
+                    });
+                }
 
                 Venda newVenda = new Venda
                 {
                     DataHora = agora,
-                    NomeCliente = dto.NomeCliente,
-                    Valor = itens.Sum(i => i.Qtd * i.ValorUn),
+                    ParceiroId = dto.ParceiroId,
+                    Valor = totalVenda,
                     ProdutosVendas = itens,
                     CreatedAt = agora,
                     Status = VendaStatus.Pendente
                 };
 
                 _context.Vendas.Add(newVenda);
-                await _context.SaveChangesAsync(); // Salva para gerar o newVenda.Id
+                await _context.SaveChangesAsync();
 
                 Recebimento newRecebimento = new Recebimento
                 {
                     VendaId = newVenda.Id,
                     Valor = newVenda.Valor,
-                    Descricao = $"Recebimento referente a venda do cliente {newVenda.NomeCliente}",
+                    Descricao = $"Recebimento referente a venda do cliente {newVenda.Cliente.Nome}",
                     DataRecebimento = agora,
                     CreatedAt = agora,
                 };
 
-                // CORREÇÃO: Faltou Adicionar e Salvar o Recebimento
                 _context.Recebimentos.Add(newRecebimento);
                 await _context.SaveChangesAsync();
 
@@ -148,48 +172,82 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpPut("{id}")]
         public async Task<IActionResult> UpdateVenda(int id, AtualizarVendaDto dto)
         {
+            Parceiro? parceiro = await _context.Parceiros
+                .FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
+            if (parceiro == null || !parceiro.Ativo)
+            {
+                return NotFound(new { message = "Cliente não Encontrado ou Desvinculado" });
+            }
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // CORREÇÃO: Mover as leituras para dentro da transação com UPDLOCK
                 Venda? venda = await _context.Vendas
                     .FromSqlInterpolated($"SELECT * FROM Vendas WITH (UPDLOCK) WHERE Id = {id}")
                     .Include(v => v.ProdutosVendas)
+                    .Include(v => v.Cliente)
                     .FirstOrDefaultAsync();
 
                 if (venda == null) return NotFound(new { message = "Venda Não Encontrada" });
+                if (venda.Status == VendaStatus.Concluida) return StatusCode(400, new { message = "Você Não Pode Alterar uma Venda Concluída" });
 
-                Recebimento? recebimento = await _context.Recebimentos
-                    .FirstOrDefaultAsync(r => r.VendaId == venda.Id);
+                List<int>? idsAntigos = venda.ProdutosVendas?.Select(pv => pv.ProdutoId).ToList();
+                List<int>? idsNovos = dto.ProdutosVenda?.Select(pv => pv.ProdutoId).ToList() ?? new List<int>();
+                List<int>? todosIds = idsAntigos?.Union(idsNovos).Distinct().ToList();
 
-                if (recebimento == null) return NotFound(new { message = "Conta a Receber Não Encontrada" });
+                var produtosDb = await _context.Produtos
+                    .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id IN ({string.Join(",", todosIds)})")
+                    .ToDictionaryAsync(p => p.Id);
 
-                venda.NomeCliente = dto.NomeCliente;
-                venda.DataHora = DateTime.Now;
-                venda.Valor = dto.ProdutosVenda?.Sum(pv => pv.Qtd * pv.ValorUn) ?? venda.Valor;
-                venda.Status = dto.Status;
-
-                // CORREÇÃO: Limpeza segura de itens antigos (Soft Delete ou Hard Delete dependendo da sua regra)
-                if (dto.ProdutosVenda != null)
+                foreach (var item in venda.ProdutosVendas)
                 {
-                    _context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
-
-                    venda.ProdutosVendas = dto.ProdutosVenda.Select(pv => new ProdutosVenda
+                    if (produtosDb.TryGetValue(item.ProdutoId, out var produto))
                     {
-                        ProdutoId = pv.ProdutoId,
-                        DataHora = DateTime.Now,
-                        Qtd = pv.Qtd,
-                        ValorUn = pv.ValorUn
-                    }).ToList();
+                        produto.QtdEstoque += item.Qtd;
+                    }
                 }
 
-                _context.Vendas.Update(venda);
+                _context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
 
-                recebimento.Valor = venda.Valor;
-                recebimento.Descricao = $"Recebimento referente a venda do cliente {venda.NomeCliente}";
-                _context.Recebimentos.Update(recebimento);
+                decimal novoTotal = 0;
+                var novosItens = new List<ProdutosVenda>();
+                DateTime agora = DateTime.Now;
 
-                // CORREÇÃO: Faltou esse SaveChanges antes do Commit
+                if (dto.ProdutosVenda != null)
+                {
+                    foreach (var itemDto in dto.ProdutosVenda)
+                    {
+                        if (!produtosDb.TryGetValue(itemDto.ProdutoId, out var produto))
+                        {
+                            return BadRequest($"Produto {itemDto.ProdutoId} Não Existe");
+                        }
+                        if (produto.QtdEstoque < itemDto.Qtd)
+                        {
+                            return BadRequest($"Estoque Insuficiente para o Produto: {produto.Nome}. Atual: {produto.QtdEstoque}");
+                        }
+                        produto.QtdEstoque -= itemDto.Qtd;
+                        novoTotal += itemDto.Qtd * itemDto.ValorUn;
+
+                        novosItens.Add(new ProdutosVenda
+                        {
+                            ProdutoId = itemDto.ProdutoId,
+                            DataHora = agora,
+                            Qtd = itemDto.Qtd,
+                            ValorUn = itemDto.ValorUn,
+                            CreatedAt = agora
+                        });
+                    }
+                }
+                venda.ParceiroId = dto.ParceiroId;
+                venda.Valor = novoTotal;
+                venda.ProdutosVendas = novosItens;
+                venda.Status = dto.Status;
+
+                Recebimento? recebimento = await _context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
+                if (recebimento != null)
+                {
+                    recebimento.Valor = novoTotal;
+                    recebimento.Descricao = $"Recebimento referente a venda do cliente {venda.Cliente.Nome}";
+                }
                 await _context.SaveChangesAsync();
 
                 await transaction.CommitAsync();
@@ -204,14 +262,12 @@ namespace Projeto.LMMM.Api.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteVenda(int id)
         {
-            // CORREÇÃO: Adicionada a transação para o Delete
             await using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
                 var venda = await _context.Vendas.FindAsync(id);
                 if (venda == null) return NotFound();
 
-                // CORREÇÃO: ToListAsync() para pegar TODOS os produtos da venda
                 var produtosVenda = await _context.ProdutosVendas
                     .Where(pv => pv.VendaId == venda.Id)
                     .ToListAsync();
@@ -221,6 +277,7 @@ namespace Projeto.LMMM.Api.Controllers
 
                 DateTime now = DateTime.Now;
 
+                venda.Status = VendaStatus.Cancelada;
                 venda.DeletedAt = now;
 
                 // Marca todos os itens como deletados
