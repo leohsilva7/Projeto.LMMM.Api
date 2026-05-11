@@ -1,8 +1,7 @@
-﻿namespace Projeto.LMMM.Api.Interfaces
+﻿namespace Projeto.LMMM.Api.Interfaces;
+
+public interface ISoftDeletable
 {
-    public interface ISoftDeletable
-    {
-        DateTime? DeletedAt { get; set; }
-        bool IsDeleted => DeletedAt.HasValue;
-    }
+    DateTime? DeletedAt { get; set; }
+    bool IsDeleted => DeletedAt.HasValue;
 }
