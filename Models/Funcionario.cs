@@ -1,25 +1,24 @@
 ﻿using Projeto.LMMM.Api.Interfaces;
 
-namespace Projeto.LMMM.Api.Models
+namespace Projeto.LMMM.Api.Models;
+
+public class Funcionario : ISoftDeletable
 {
-    public class Funcionario : ISoftDeletable
-    {
-        public int Id { get; set; }
-        public string Nome { get; set; }
-        public decimal Salario { get; set; }
-        public DateOnly DataNascimento { get; set; }
-        public DateOnly DataContrato { get; set; }
-        public string Cargo { get; set; }
-        public string Telefone { get; set; }
-        public string Cep { get; set; }
-        public string Numero { get; set; }
-        public string? Complemento { get; set; }
-        public string Rua { get; set; }
-        public string Bairro { get; set; }
-        public string Estado { get; set; }
-        public bool Ativo { get; set; } = true;
-        public List<Holerite>? Holerites { get; set; }
-        public DateTime CreatedAt { get; set; } = DateTime.Now;
-        public DateTime? DeletedAt { get; set; }
-    }
+    public int Id { get; set; }
+    public string Nome { get; set; }
+    public decimal Salario { get; set; }
+    public DateOnly DataNascimento { get; set; }
+    public DateOnly DataContrato { get; set; }
+    public string Cargo { get; set; }
+    public string Telefone { get; set; }
+    public string Cep { get; set; }
+    public string Numero { get; set; }
+    public string? Complemento { get; set; }
+    public string Rua { get; set; }
+    public string Bairro { get; set; }
+    public string Estado { get; set; }
+    public bool Ativo { get; set; } = true;
+    public List<Holerite>? Holerites { get; set; }
+    public DateTime CreatedAt { get; set; } = DateTime.Now;
+    public DateTime? DeletedAt { get; set; }
 }
