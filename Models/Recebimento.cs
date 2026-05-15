@@ -1,7 +1,10 @@
-﻿using Projeto.LMMM.Api.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 
 namespace Projeto.LMMM.Api.Models;
 
+[Index(nameof(VendaId), nameof(DataRecebimento), IsUnique = true)]
+[Index(nameof(DeletedAt), nameof(DataRecebimento))]
 public class Recebimento : ISoftDeletable
 {
     public int Id { get; set; }

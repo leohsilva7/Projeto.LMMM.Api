@@ -75,6 +75,8 @@ public class PedidosController : ControllerBase
             CreatedAt = venda.CreatedAt,
             Status = venda.Status
         };
+
+        //vendaResponse.Valor = venda.ProdutosVendas.Sum(p => (p.Qtd * p.ValorUn));
         return StatusCode(200, new { vendaResponse });
     }
 
@@ -144,7 +146,7 @@ public class PedidosController : ControllerBase
             _context.Vendas.Add(newVenda);
             await _context.SaveChangesAsync();
 
-            var newRecebimento = new Recebimento
+            var newRecebimento = new Recebimento    
             {
                 VendaId = newVenda.Id,
                 Valor = newVenda.Valor,

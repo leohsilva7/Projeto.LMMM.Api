@@ -1,7 +1,9 @@
-﻿using Projeto.LMMM.Api.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 
 namespace Projeto.LMMM.Api.Models;
 
+[Index(nameof(DeletedAt), nameof(DataHora))]
 public class Venda : ISoftDeletable
 {
     public int Id { get; set; }
