@@ -1,7 +1,7 @@
-﻿using System.Linq.Expressions;
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Interfaces;
 using Projeto.LMMM.Api.Models;
+using System.Linq.Expressions;
 
 namespace Projeto.LMMM.Api.Data;
 
@@ -41,9 +41,13 @@ public class AppDbContext : DbContext
 
         // Aplica o filtro global para todas as entidades que implementam ISoftDeletable
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
             if (typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
+            {
                 modelBuilder.Entity(entityType.ClrType)
                     .HasQueryFilter(ConvertFilterExpression(entityType.ClrType));
+            }
+        }
     }
 
     // Método auxiliar para criar a expressão de filtro x => x.DataDelecao == null

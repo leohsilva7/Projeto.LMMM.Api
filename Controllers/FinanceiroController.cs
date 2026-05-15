@@ -44,9 +44,13 @@ public class FinanceiroController : ControllerBase
     [HttpGet("/pagamentos/resumo")]
     public async Task<ActionResult> GetPagamentosResumo([FromQuery] int year, [FromQuery] int month)
     {
+        DateTime? dateInicio = new DateTime(year, month, 1);
+        DateTime? dateFim = dateInicio.Value.AddMonths(1);
         decimal? total = await _context.Pagamentos
-            .Where(p => p.DataPagamento.Year == year && p.DataPagamento.Month == month)
-            .OrderByDescending(p => p.DataVencimento)
+            .Where(p =>
+                p.DataPagamento >= dateInicio &&
+                p.DataPagamento < dateFim
+            )
             .SumAsync(p => p.Valor);
         return StatusCode(200, new { year, month, total });
     }
@@ -129,9 +133,14 @@ public class FinanceiroController : ControllerBase
     [HttpGet("/recebimentos/resumo")]
     public async Task<ActionResult> GetRecebimentosResumo([FromQuery] int year, [FromQuery] int month)
     {
+        DateTime? dataInicio = new DateTime(year, month, 1);
+        DateTime? dataFim = dataInicio.Value.AddMonths(1);
+
         decimal? total = await _context.Recebimentos
-            .Where(r => r.DataRecebimento.Year == year && r.DataRecebimento.Month == month)
-            .OrderByDescending(r => r.DataRecebimento)
+            .Where(r => 
+                r.DataRecebimento >= dataInicio &&
+                r.DataRecebimento < dataFim
+            )
             .SumAsync(r => r.Valor);
         return StatusCode(200, new { year, total, month });
     }

@@ -54,6 +54,7 @@ public class PedidosController : ControllerBase
     public async Task<ActionResult<Venda>> GetVendaById(int id)
     {
         var venda = await _context.Vendas
+            .Include(v => v.Cliente)
             .Include(v => v.ProdutosVendas)
             .FirstOrDefaultAsync(v => v.Id == id);
         if (venda == null) return NotFound();
@@ -75,6 +76,8 @@ public class PedidosController : ControllerBase
             CreatedAt = venda.CreatedAt,
             Status = venda.Status
         };
+
+        //vendaResponse.Valor = venda.ProdutosVendas.Sum(p => (p.Qtd * p.ValorUn));
         return StatusCode(200, new { vendaResponse });
     }
 
@@ -92,10 +95,6 @@ public class PedidosController : ControllerBase
         try
         {
             var produtoIdDto = dto.ProdutosVenda.Select(pv => pv.ProdutoId).Distinct().ToList();
-
-            var produtoIdDB = await _context.Produtos
-                .Where(p => produtoIdDto.Contains(p.Id))
-                .CountAsync();
 
             var produtos = await _context.Produtos
                 .FromSqlInterpolated(
