@@ -54,6 +54,7 @@ public class PedidosController : ControllerBase
     public async Task<ActionResult<Venda>> GetVendaById(int id)
     {
         var venda = await _context.Vendas
+            .Include(v => v.Cliente)
             .Include(v => v.ProdutosVendas)
             .FirstOrDefaultAsync(v => v.Id == id);
         if (venda == null) return NotFound();
@@ -94,10 +95,6 @@ public class PedidosController : ControllerBase
         try
         {
             var produtoIdDto = dto.ProdutosVenda.Select(pv => pv.ProdutoId).Distinct().ToList();
-
-            var produtoIdDB = await _context.Produtos
-                .Where(p => produtoIdDto.Contains(p.Id))
-                .CountAsync();
 
             var produtos = await _context.Produtos
                 .FromSqlInterpolated(
@@ -146,7 +143,7 @@ public class PedidosController : ControllerBase
             _context.Vendas.Add(newVenda);
             await _context.SaveChangesAsync();
 
-            var newRecebimento = new Recebimento    
+            var newRecebimento = new Recebimento
             {
                 VendaId = newVenda.Id,
                 Valor = newVenda.Valor,
