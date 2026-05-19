@@ -8,7 +8,6 @@ public class Venda : ISoftDeletable
 {
     public int Id { get; set; }
     public DateTime DataHora { get; set; }
-    public decimal Valor { get; set; }
     public int ParceiroId { get; set; }
     public Parceiro? Cliente { get; set; }
     public List<ProdutosVenda>? ProdutosVendas { get; set; }

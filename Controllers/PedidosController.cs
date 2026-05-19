@@ -22,16 +22,14 @@ public class PedidosController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<Venda>>> GetVendas([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<ListVendasDto>>> GetVendas([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var vendas = _context.Vendas
-            .Include(v => v.ProdutosVendas)
-            .Include(v => v.Cliente)
             .Select(v => new ListVendasDto
             {
                 DataHora = v.DataHora,
-                Valor = v.Valor,
+                Valor = v.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn),
                 NomeCliente = v.Cliente.Nome,
                 ProdutosVendas = v.ProdutosVendas
                     .Select(pv => new ProdutosVendaDto
@@ -51,7 +49,7 @@ public class PedidosController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<Venda>> GetVendaById(int id)
+    public async Task<ActionResult<ListVendasDto>> GetVendaById(int id)
     {
         var venda = await _context.Vendas
             .Include(v => v.Cliente)
@@ -62,7 +60,7 @@ public class PedidosController : ControllerBase
         {
             NomeCliente = venda.Cliente.Nome,
             DataHora = venda.DataHora,
-            Valor = venda.Valor,
+            Valor = venda.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn),
             ProdutosVendas = venda.ProdutosVendas
                 .Select(pv => new ProdutosVendaDto
                 {
@@ -101,7 +99,6 @@ public class PedidosController : ControllerBase
                     $"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id IN ({string.Join(",", produtoIdDto)})")
                 .ToDictionaryAsync(p => p.Id);
 
-            decimal totalVenda = 0;
             var agora = DateTime.Now;
 
             var itens = new List<ProdutosVenda>();
@@ -117,9 +114,6 @@ public class PedidosController : ControllerBase
                     });
                 produto.QtdEstoque -= itemDto.Qtd;
 
-                var subtotal = itemDto.Qtd * itemDto.ValorUn;
-                totalVenda += subtotal;
-
                 itens.Add(new ProdutosVenda
                 {
                     ProdutoId = itemDto.ProdutoId,
@@ -134,7 +128,6 @@ public class PedidosController : ControllerBase
             {
                 DataHora = agora,
                 ParceiroId = dto.ParceiroId,
-                Valor = totalVenda,
                 ProdutosVendas = itens,
                 CreatedAt = agora,
                 Status = VendaStatus.Pendente
@@ -146,8 +139,8 @@ public class PedidosController : ControllerBase
             var newRecebimento = new Recebimento
             {
                 VendaId = newVenda.Id,
-                Valor = newVenda.Valor,
-                Descricao = $"Recebimento referente a venda do cliente {newVenda.Cliente.Nome}",
+                Valor = newVenda.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn),
+                Descricao = $"Recebimento referente a venda do cliente {parceiro.Nome}",
                 DataRecebimento = agora,
                 CreatedAt = agora
             };
@@ -172,6 +165,8 @@ public class PedidosController : ControllerBase
             .FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
             return NotFound(new { message = "Cliente não Encontrado ou Desvinculado" });
+        if (dto.ProdutosVenda == null || !dto.ProdutosVenda.Any())
+            return BadRequest(new { message = "A venda deve possuir pelo menos um produto" });
         await using var transaction = await _context.Database.BeginTransactionAsync();
         try
         {
@@ -200,7 +195,6 @@ public class PedidosController : ControllerBase
 
             _context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
 
-            decimal novoTotal = 0;
             var novosItens = new List<ProdutosVenda>();
             var agora = DateTime.Now;
 
@@ -213,7 +207,6 @@ public class PedidosController : ControllerBase
                         return BadRequest(
                             $"Estoque Insuficiente para o Produto: {produto.Nome}. Atual: {produto.QtdEstoque}");
                     produto.QtdEstoque -= itemDto.Qtd;
-                    novoTotal += itemDto.Qtd * itemDto.ValorUn;
 
                     novosItens.Add(new ProdutosVenda
                     {
@@ -226,14 +219,13 @@ public class PedidosController : ControllerBase
                 }
 
             venda.ParceiroId = dto.ParceiroId;
-            venda.Valor = novoTotal;
             venda.ProdutosVendas = novosItens;
             venda.Status = dto.Status;
 
             var recebimento = await _context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
             if (recebimento != null)
             {
-                recebimento.Valor = novoTotal;
+                recebimento.Valor = venda.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn);
                 recebimento.Descricao = $"Recebimento referente a venda do cliente {venda.Cliente.Nome}";
             }
 
@@ -269,6 +261,8 @@ public class PedidosController : ControllerBase
 
             venda.Status = VendaStatus.Cancelada;
             venda.DeletedAt = now;
+
+            // FAZER COM QUE DEVOLVA O ESTOQUE DOS PRODUTOS
 
             // Marca todos os itens como deletados
             foreach (var item in produtosVenda) item.DeletedAt = now;

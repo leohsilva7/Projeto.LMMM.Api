@@ -32,6 +32,8 @@ public class FuncionariosController : ControllerBase
             DataNascimento = f.DataNascimento,
             DataContrato = f.DataContrato,
             Cargo = f.Cargo,
+            Cpf = f.Cpf,
+            Email = f.Email,
             Telefone = f.Telefone,
             Cep = f.Cep,
             Numero = f.Numero,
@@ -39,6 +41,7 @@ public class FuncionariosController : ControllerBase
             Rua = f.Rua,
             Bairro = f.Bairro,
             Estado = f.Estado,
+            Ativo = f.Ativo,
             CreatedAt = f.CreatedAt
         });
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
@@ -57,6 +60,8 @@ public class FuncionariosController : ControllerBase
             DataNascimento = funcionario.DataNascimento,
             DataContrato = funcionario.DataContrato,
             Cargo = funcionario.Cargo,
+            Cpf = funcionario.Cpf,
+            Email = funcionario.Email,
             Telefone = funcionario.Telefone,
             Cep = funcionario.Cep,
             Numero = funcionario.Numero,
@@ -64,6 +69,7 @@ public class FuncionariosController : ControllerBase
             Rua = funcionario.Rua,
             Bairro = funcionario.Bairro,
             Estado = funcionario.Estado,
+            Ativo = funcionario.Ativo,
             CreatedAt = funcionario.CreatedAt
         };
         return StatusCode(200, new { funcionarioDto });
@@ -72,7 +78,7 @@ public class FuncionariosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
     {
-        if (await _context.Funcionarios.AnyAsync(f => f.Nome == dto.Nome && f.DataNascimento == dto.DataNascimento))
+        if (await _context.Funcionarios.AnyAsync(f => f.Cpf == dto.Cpf))
             return StatusCode(400, new { message = "Funcionário já existe!" });
         var newFuncionario = new Funcionario
         {
@@ -80,6 +86,8 @@ public class FuncionariosController : ControllerBase
             Salario = dto.Salario,
             DataNascimento = dto.DataNascimento,
             Cargo = dto.Cargo,
+            Cpf = dto.Cpf,
+            Email = dto.Email,
             Telefone = dto.Telefone,
             DataContrato = dto.DataContrato,
             Cep = dto.Cep,

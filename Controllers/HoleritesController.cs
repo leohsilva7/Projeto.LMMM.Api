@@ -21,14 +21,14 @@ public class HoleritesController : ControllerBase
         _context = context;
     }
 
-    private decimal CalcularSalarioLiquido(decimal salarioBase, CreateHoleriteDto holerite)
+    private static decimal CalcularSalarioLiquido(decimal salarioBase, CreateHoleriteDto holerite)
     {
         var salarioLiquido = salarioBase
-                             + holerite.HorasExtra * (salarioBase / 160)
-                             + salarioBase * (holerite.Beneficios / 100)
-                             - salarioBase * (holerite.Outros / 100)
-                             - salarioBase * (holerite.INSS / 100)
-                             - salarioBase * (holerite.IRRF / 100);
+                             + holerite.HorasExtra * (salarioBase / 160m)
+                             + salarioBase * (holerite.Beneficios / 100m)
+                             - salarioBase * (holerite.Outros / 100m)
+                             - salarioBase * (holerite.INSS / 100m)
+                             - salarioBase * (holerite.IRRF / 100m);
         return salarioLiquido;
     }
 
