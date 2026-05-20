@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
 using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
@@ -72,6 +73,8 @@ public class ProdutosController : ControllerBase
         if (parceiro == null) return StatusCode(404, new { message = "Fornecedor Não Encontrado" });
         if (!parceiro.Fornecedor)
             return StatusCode(400, new { message = "Você Não Pode Atribuir o Fornecedor de um Produto a um Cliente" });
+        if (await _context.Produtos.AnyAsync(p => p.Codigo == produto.Codigo))
+            return BadRequest(new { message = "Já Existe um Produto com Esse Código." });
         var newProduto = new Produto
         {
             Nome = produto.Nome,
