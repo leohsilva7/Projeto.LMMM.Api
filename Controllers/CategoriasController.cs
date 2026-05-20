@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
 using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
@@ -51,6 +52,8 @@ public class CategoriasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> CreateCategoria(CategoriaDto categoriaDto)
     {
+        if (await _context.Categorias.AnyAsync(categoria => categoria.Nome == categoriaDto.Nome))
+            return BadRequest(new { message = "Já  existe uma categoria com esse nome" });
         var categoria = new Categoria
         {
             Nome = categoriaDto.Nome,

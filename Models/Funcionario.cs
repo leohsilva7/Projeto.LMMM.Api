@@ -1,7 +1,10 @@
-﻿using Projeto.LMMM.Api.Interfaces;
+﻿using Microsoft.EntityFrameworkCore;
+using Projeto.LMMM.Api.Interfaces;
 
 namespace Projeto.LMMM.Api.Models;
 
+[Index(nameof(Email), IsUnique = true)]
+[Index(nameof(Cpf), IsUnique = true)]
 public class Funcionario : ISoftDeletable
 {
     public int Id { get; set; }
@@ -10,6 +13,8 @@ public class Funcionario : ISoftDeletable
     public DateOnly DataNascimento { get; set; }
     public DateOnly DataContrato { get; set; }
     public string Cargo { get; set; }
+    public string Cpf { get; set; }
+    public string Email { get; set; }
     public string Telefone { get; set; }
     public string Cep { get; set; }
     public string Numero { get; set; }
