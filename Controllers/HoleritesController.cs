@@ -37,17 +37,12 @@ public class HoleritesController : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var holerites = _context.Holerites
-            .Include(h => h.Funcionario)
+            .AsNoTracking()
             .Select(h => new HoleriteDto
             {
                 NomeFuncionario = h.Funcionario.Nome,
                 MesReferencia = h.Referencia,
-                HorasExtra = h.HoraExtra,
                 SalarioBase = h.SalarioBase,
-                INSS = h.INSS,
-                IRRF = h.IRRF,
-                Beneficios = h.Beneficios,
-                Outros = h.Outros,
                 SalarioLiquido = h.SalarioLiquido,
                 CreatedAt = h.CreatedAt
             });

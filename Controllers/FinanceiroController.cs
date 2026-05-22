@@ -20,7 +20,37 @@ public class FinanceiroController : ControllerBase
     {
         _context = context;
     }
-
+    // Saldo
+    [HttpGet("/saldo")]
+    public async Task<ActionResult> GetSaldo([FromQuery] int year, [FromQuery] int month)
+    {
+        DateTime? dateInicio = new DateTime(year, month, 1);
+        DateTime? dateFim = dateInicio.Value.AddMonths(1);
+        decimal? totalRecebimentos = await _context.Recebimentos
+            .AsNoTracking()
+            .Where(r =>
+                r.DataRecebimento >= dateInicio &&
+                r.DataRecebimento < dateFim
+            )
+            .SumAsync(r => r.Valor);
+        decimal? totalPagamentos = await _context.Pagamentos
+            .AsNoTracking()
+            .Where(p =>
+                p.DataPagamento >= dateInicio &&
+                p.DataPagamento < dateFim
+            )
+            .SumAsync(p => p.Valor);
+        return StatusCode(200, new
+        {
+            year,
+            month,
+            dateInicio,
+            dateFim,
+            totalRecebimentos,
+            totalPagamentos,
+            saldo = totalRecebimentos - totalPagamentos
+        });
+    }
     // Pagamentos
     [HttpGet("/pagamentos")]
     public async Task<ActionResult<List<PagamentoDto>>> GetPagamentos([FromQuery] PaginationFilter filter)
@@ -28,6 +58,7 @@ public class FinanceiroController : ControllerBase
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
         var pagamentos = _context.Pagamentos
+            .AsNoTracking()
             .Select(p => new PagamentoDto
             {
                 DataPagamento = p.DataPagamento,
@@ -47,6 +78,7 @@ public class FinanceiroController : ControllerBase
         DateTime? dateInicio = new DateTime(year, month, 1);
         DateTime? dateFim = dateInicio.Value.AddMonths(1);
         decimal? total = await _context.Pagamentos
+            .AsNoTracking()
             .Where(p =>
                 p.DataPagamento >= dateInicio &&
                 p.DataPagamento < dateFim
@@ -120,6 +152,7 @@ public class FinanceiroController : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var recebimentos = _context.Recebimentos
+            .AsNoTracking()
             .Select(r => new RecebimentoDto
             {
                 DataRecebimento = r.DataRecebimento,
@@ -137,7 +170,8 @@ public class FinanceiroController : ControllerBase
         DateTime? dataFim = dataInicio.Value.AddMonths(1);
 
         decimal? total = await _context.Recebimentos
-            .Where(r => 
+            .AsNoTracking()
+            .Where(r =>
                 r.DataRecebimento >= dataInicio &&
                 r.DataRecebimento < dataFim
             )

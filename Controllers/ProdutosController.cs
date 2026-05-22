@@ -26,11 +26,10 @@ public class ProdutosController : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var produtos = _context.Produtos
+            .AsNoTracking()
             .Select(p => new ProdutoDto
             {
                 Nome = p.Nome,
-                NomeFornecedor = p.Fornecedor.Nome,
-                Descricao = p.Descricao,
                 Codigo = p.Codigo,
                 EstoqueMax = p.EstoqueMax,
                 EstoqueMin = p.EstoqueMin,

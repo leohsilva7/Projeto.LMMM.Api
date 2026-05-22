@@ -1,5 +1,4 @@
 ﻿#nullable enable
-using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -8,6 +7,7 @@ using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
 using Projeto.LMMM.Api.Models.DTOs.Pagination;
+using System.Data;
 
 namespace Projeto.LMMM.Api.Controllers;
 
@@ -23,7 +23,6 @@ public class PedidosController(AppDbContext context) : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
-        // Projeção direta com .AsNoTracking(). O filtro Global Query Filter cuida do Soft Delete.
         var query = _context.Vendas
             .AsNoTracking()
             .Select(v => new ListVendasDto
@@ -31,16 +30,6 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 DataHora = v.DataHora,
                 Valor = v.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn),
                 NomeCliente = v.Cliente.Nome,
-                ProdutosVendas = v.ProdutosVendas
-                    .Select(pv => new ProdutosVendaDto
-                    {
-                        ProdutoId = pv.ProdutoId,
-                        NomeCliente = v.Cliente.Nome,
-                        DataHora = pv.DataHora,
-                        ValorUn = pv.ValorUn,
-                        Qtd = pv.Qtd,
-                        CreatedAt = pv.CreatedAt
-                    }).ToList(),
                 CreatedAt = v.CreatedAt,
                 Status = v.Status
             });
@@ -48,7 +37,24 @@ public class PedidosController(AppDbContext context) : ControllerBase
         var response = await query.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return Ok(response);
     }
-
+    [HttpGet("/resumo")]
+    public async Task<ActionResult> GetVendasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+    {
+        DateTime? dateInicio = new DateTime(year, month, day);
+        DateTime? dateFim = dateInicio.Value.AddDays(1);
+        var resumo = await _context.Vendas
+            .AsNoTracking()
+            .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
+            .GroupBy(v => new { v.DataHora.Date })
+            .Select(g => new
+            {
+                Data = g.Key.Date,
+                TotalVendas = g.Count(),
+                ValorTotal = g.Sum(v => v.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn))
+            })
+            .FirstOrDefaultAsync();
+        return StatusCode(200, new { resumo });
+    }
     [HttpGet("{id}")]
     public async Task<ActionResult<ListVendasDto>> GetVendaById(int id)
     {

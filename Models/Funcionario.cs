@@ -3,6 +3,7 @@ using Projeto.LMMM.Api.Interfaces;
 
 namespace Projeto.LMMM.Api.Models;
 
+[Index(nameof(Nome))]
 [Index(nameof(Email), IsUnique = true)]
 [Index(nameof(Cpf), IsUnique = true)]
 public class Funcionario : ISoftDeletable
