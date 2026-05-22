@@ -1,5 +1,4 @@
 ﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Data;
@@ -11,7 +10,7 @@ namespace Projeto.LMMM.Api.Controllers
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
-    public class DashboardController (AppDbContext context) : ControllerBase
+    public class DashboardController(AppDbContext context) : ControllerBase
     {
         private readonly AppDbContext _context = context;
         [HttpGet("/dashboard/resumo")]
@@ -63,6 +62,28 @@ namespace Projeto.LMMM.Api.Controllers
                 .OrderBy(dto => dto.Data)
                 .ToListAsync();
             return StatusCode(200, dados);
+        }
+        [HttpGet("/categorias/resumo")]
+        public async Task<ActionResult> GetCategoriasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+        {
+            if (!DateTime.TryParse($"{year}-{month}-{day}", out var targetDate))
+            {
+                return BadRequest(new { Message = "A data fornecida é inválida." });
+            }
+            var dateFim = targetDate.AddDays(1);
+            var dateInicio = dateFim.AddDays(-30);
+
+            // 3. Consultas otimizadas com AsNoTracking
+            var totalCategorias = await context.Categorias
+                .AsNoTracking()
+                .CountAsync();
+
+            var categoriasRecentes = await context.Categorias
+                .AsNoTracking()
+                .Where(c => c.CreatedAt >= dateInicio && c.CreatedAt < dateFim)
+                .CountAsync();
+
+            return Ok(new {dateInicio, dateFim, totalCategorias, categoriasRecentes});
         }
     }
 }
