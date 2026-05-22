@@ -26,21 +26,14 @@ public class ParceirosController : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var parceiros = _context.Parceiros
+            .AsNoTracking()
             .Select(p => new ParceiroDto
             {
                 Nome = p.Nome,
-                Email = p.Email,
-                Documento = p.Documento,
                 Telefone = p.Telefone,
                 Cep = p.Cep,
-                Numero = p.Numero,
-                Complemento = p.Complemento,
-                Rua = p.Rua,
-                Bairro = p.Bairro,
-                Estado = p.Estado,
                 Fornecedor = p.Fornecedor,
                 Ativo = p.Ativo,
-                CreatedAt = p.CreatedAt
             });
         var response = await parceiros.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });

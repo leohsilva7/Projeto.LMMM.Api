@@ -25,29 +25,31 @@ public class FuncionariosController : ControllerBase
     public async Task<ActionResult<List<FuncionarioDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var funcionarios = _context.Funcionarios.Select(f => new FuncionarioDto
-        {
-            Nome = f.Nome,
-            Salario = f.Salario,
-            DataNascimento = f.DataNascimento,
-            DataContrato = f.DataContrato,
-            Cargo = f.Cargo,
-            Cpf = f.Cpf,
-            Email = f.Email,
-            Telefone = f.Telefone,
-            Cep = f.Cep,
-            Numero = f.Numero,
-            Complemento = f.Complemento,
-            Rua = f.Rua,
-            Bairro = f.Bairro,
-            Estado = f.Estado,
-            Ativo = f.Ativo,
-            CreatedAt = f.CreatedAt
-        });
+        var funcionarios = _context.Funcionarios
+            .AsNoTracking()
+            .Select(f => new FuncionarioDto
+            {
+                Nome = f.Nome,
+                Salario = f.Salario,
+                DataContrato = f.DataContrato,
+                Cargo = f.Cargo,
+                Telefone = f.Telefone,
+                Ativo = f.Ativo,
+                CreatedAt = f.CreatedAt
+            });
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
-
+    [HttpGet("/opcoes")]
+    public async Task<ActionResult> GetOpcoesFuncionarios([FromQuery] string? query)
+    {
+        var funcionarios = await _context.Funcionarios
+            .AsNoTracking()
+            .Where(f => string.IsNullOrEmpty(query) || f.Nome.Contains(query))
+            .Select(f => new { f.Id, f.Nome })
+            .ToListAsync();
+        return StatusCode(200, new { funcionarios });
+    }
     [HttpGet("{id}")]
     public async Task<ActionResult<FuncionarioDto>> GetById(int id)
     {

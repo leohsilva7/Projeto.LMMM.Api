@@ -27,16 +27,12 @@ public class EstoquesController : ControllerBase
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
         var entradas = _context.Entradas
-            .Include(e => e.Produto)
+            .AsNoTracking()
             .Select(e => new EntradaDto
             {
                 NomeProduto = e.Produto.Nome,
-                NomeFornecedor = e.Produto.Fornecedor.Nome,
-                DataHora = e.DataHora,
                 Qtd = e.Qtd,
-                Valor = e.Valor,
                 Saida = e.Saida,
-                Motivo = e.Motivo,
                 CreatedAt = e.CreatedAt
             });
 

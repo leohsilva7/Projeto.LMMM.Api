@@ -25,12 +25,14 @@ public class CategoriasController : ControllerBase
     public async Task<ActionResult<List<CategoriaDto>>> GetCategorias([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var categorias = _context.Categorias.Select(c => new CategoriaDto
-        {
-            Id = c.Id,
-            Nome = c.Nome,
-            CreatedAt = c.CreatedAt
-        });
+        var categorias = _context.Categorias
+            .AsNoTracking()
+            .Select(c => new CategoriaDto
+            {
+                Id = c.Id,
+                Nome = c.Nome,
+                CreatedAt = c.CreatedAt
+            });
         var response = await categorias.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
