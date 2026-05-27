@@ -39,13 +39,22 @@ public class AppDbContext : DbContext
             .HasForeignKey(pv => pv.VendaId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // Aplica o filtro global para todas as entidades que implementam ISoftDeletable
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
         {
             if (typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
             {
                 modelBuilder.Entity(entityType.ClrType)
                     .HasQueryFilter(ConvertFilterExpression(entityType.ClrType));
+                var propriedadeAtivo = entityType.FindProperty("Ativo");
+                if (propriedadeAtivo is not null)
+                {
+                    var indicesUnicos = entityType.GetIndexes().Where(i => i.IsUnique);
+
+                    foreach (var index in indicesUnicos)
+                    {
+                        index.SetFilter("[Ativo] = 1");
+                    }
+                }
             }
         }
     }

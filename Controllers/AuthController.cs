@@ -12,17 +12,8 @@ namespace Projeto.LMMM.Api.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class AuthController : ControllerBase
+public class AuthController(AppDbContext context, IConfiguration configuration) : ControllerBase
 {
-    private readonly IConfiguration _configuration;
-    private readonly AppDbContext _context;
-
-    public AuthController(AppDbContext context, IConfiguration configuration)
-    {
-        _context = context;
-        _configuration = configuration;
-    }
-
     private string CreateToken(Usuario usuario)
     {
         var claims = new List<Claim>
@@ -30,7 +21,7 @@ public class AuthController : ControllerBase
             new("name", usuario.Nome)
         };
         var key = new SymmetricSecurityKey(
-            Encoding.UTF8.GetBytes(_configuration["JwtKey"]!)
+            Encoding.UTF8.GetBytes(configuration["JwtKey"]!)
         );
         var cred = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
         var token = new JwtSecurityToken(
@@ -42,10 +33,10 @@ public class AuthController : ControllerBase
         return jwt;
     }
 
-    [HttpPost("/auth/register")]
+    [HttpPost("/api/Auth/register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
-        if (await _context.Usuarios.AnyAsync(u => u.Email == dto.Email))
+        if (await context.Usuarios.AnyAsync(u => u.Email == dto.Email))
             return StatusCode(400, new { message = "Requisição Inválida" });
         var newUsuario = new Usuario
         {
@@ -54,15 +45,15 @@ public class AuthController : ControllerBase
             Senha = BCrypt.Net.BCrypt.HashPassword(dto.Senha),
             CreatedAt = DateTime.Now
         };
-        _context.Usuarios.Add(newUsuario);
-        await _context.SaveChangesAsync();
+        context.Usuarios.Add(newUsuario);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Usuário Cadastrado com Sucesso!" });
     }
 
-    [HttpPost("/auth/login")]
+    [HttpPost("/api/Auth/login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
-        var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
+        var usuario = await context.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);
         if (usuario == null || !BCrypt.Net.BCrypt.Verify(dto.Senha, usuario.Senha))
             return StatusCode(401, new { message = "Credenciais Inválidas ou Incorretas" });
         var token = CreateToken(usuario);

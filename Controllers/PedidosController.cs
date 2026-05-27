@@ -16,14 +16,12 @@ namespace Projeto.LMMM.Api.Controllers;
 [Authorize]
 public class PedidosController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context = context;
-
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetVendas([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetPedidos([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
-        var query = _context.Vendas
+        var query = context.Vendas
             .AsNoTracking()
             .Select(v => new ListVendasDto
             {
@@ -37,12 +35,33 @@ public class PedidosController(AppDbContext context) : ControllerBase
         var response = await query.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return Ok(response);
     }
-    [HttpGet("/resumo")]
-    public async Task<ActionResult> GetVendasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+    [HttpGet("/api/Pedidos/dia")]
+    public async Task<ActionResult> GetPedidosDia([FromQuery] int dias = 30)
+    {
+        var dateLimite = DateTime.Now.AddDays(-dias);
+        var dados = await context.Vendas
+            .AsNoTracking()
+            .Where(v => v.DataHora >= dateLimite)
+            .GroupBy(v => v.DataHora.Date)
+            .Select(group => new DashboardVendasDto
+            {
+                Data = DateOnly.FromDateTime(group.Key),
+                TotalPedidos = group.Count(),
+                TotalFaturamento = group
+                    .Where(v => v.Status == VendaStatus.Concluida)
+                    .SelectMany(v => v.ProdutosVendas)
+                    .Sum(pv => pv.ValorUn * pv.Qtd)
+            })
+            .OrderBy(dto => dto.Data)
+            .ToListAsync();
+        return StatusCode(200, dados);
+    }
+    [HttpGet("/api/Pedidos/resumo")]
+    public async Task<ActionResult> GetPedidosResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
     {
         DateTime? dateInicio = new DateTime(year, month, day);
         DateTime? dateFim = dateInicio.Value.AddDays(1);
-        var resumo = await _context.Vendas
+        var resumo = await context.Vendas
             .AsNoTracking()
             .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
             .GroupBy(v => new { v.DataHora.Date })
@@ -56,10 +75,9 @@ public class PedidosController(AppDbContext context) : ControllerBase
         return StatusCode(200, new { resumo });
     }
     [HttpGet("{id}")]
-    public async Task<ActionResult<ListVendasDto>> GetVendaById(int id)
+    public async Task<ActionResult<ListVendasDto>> GetPedidoById(int id)
     {
-        // Projeção limpa. Não há necessidade de .Include() redundantes quando usamos o .Select()
-        var vendaResponse = await _context.Vendas
+        var vendaResponse = await context.Vendas
             .AsNoTracking()
             .Where(v => v.Id == id)
             .Select(v => new ListVendasDto
@@ -88,21 +106,21 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateVenda(VendaDto dto)
+    public async Task<IActionResult> CreatePedido(VendaDto dto)
     {
-        var parceiro = await _context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
+        var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
             return NotFound(new { message = "Cliente não Encontrado ou Desvinculado" });
 
         if (dto.ProdutosVenda == null || !dto.ProdutosVenda.Any())
             return BadRequest(new { message = "A venda deve possuir pelo menos um produto" });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
             var produtoIdDto = dto.ProdutosVenda.Select(pv => pv.ProdutoId).Distinct().ToList();
 
-            var produtos = await _context.Produtos
+            var produtos = await context.Produtos
                 .Where(p => produtoIdDto.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id);
 
@@ -144,8 +162,8 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 Status = VendaStatus.Pendente
             };
 
-            _context.Vendas.Add(newVenda);
-            await _context.SaveChangesAsync();
+            context.Vendas.Add(newVenda);
+            await context.SaveChangesAsync();
 
             var newRecebimento = new Recebimento
             {
@@ -156,11 +174,11 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 CreatedAt = agora
             };
 
-            _context.Recebimentos.Add(newRecebimento);
-            await _context.SaveChangesAsync();
+            context.Recebimentos.Add(newRecebimento);
+            await context.SaveChangesAsync();
 
             await transaction.CommitAsync();
-            return CreatedAtAction(nameof(GetVendaById), new { id = newVenda.Id }, new { message = "Venda Adicionada Com Sucesso!" });
+            return CreatedAtAction(nameof(GetPedidoById), new { id = newVenda.Id }, new { message = "Venda Adicionada Com Sucesso!" });
         }
         catch (Exception)
         {
@@ -170,19 +188,19 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateVenda(int id, AtualizarVendaDto dto)
+    public async Task<IActionResult> UpdatePedido(int id, AtualizarVendaDto dto)
     {
-        var parceiro = await _context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
+        var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
             return NotFound(new { message = "Cliente não Encontrado ou Desvinculado" });
 
         if (dto.ProdutosVenda == null || !dto.ProdutosVenda.Any())
             return BadRequest(new { message = "A venda deve possuir pelo menos um produto" });
 
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            var venda = await _context.Vendas
+            var venda = await context.Vendas
                 .Include(v => v.ProdutosVendas)
                 .FirstOrDefaultAsync(v => v.Id == id);
 
@@ -199,7 +217,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             var idsNovos = dto.ProdutosVenda.Select(pv => pv.ProdutoId).ToList();
             var todosIds = idsAntigos.Union(idsNovos).Distinct().ToList();
 
-            var produtosDb = await _context.Produtos
+            var produtosDb = await context.Produtos
                 .Where(p => todosIds.Contains(p.Id))
                 .ToDictionaryAsync(p => p.Id);
 
@@ -212,7 +230,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
 
             // 2. Remove a relação antiga do banco
             if (venda.ProdutosVendas != null)
-                _context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
+                context.ProdutosVendas.RemoveRange(venda.ProdutosVendas);
 
             // 3. Processa e valida os novos itens da atualização
             var novosItens = new List<ProdutosVenda>();
@@ -250,14 +268,14 @@ public class PedidosController(AppDbContext context) : ControllerBase
             venda.Status = dto.Status;
 
             // 5. Atualiza o financeiro correspondente de forma segura usando o nome mapeado do parceiro
-            var recebimento = await _context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
+            var recebimento = await context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
             if (recebimento != null)
             {
                 recebimento.Valor = venda.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn);
                 recebimento.Descricao = $"Recebimento referente a venda do cliente {parceiro.Nome}";
             }
 
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return Ok(new { message = "Venda Atualizada Com Sucesso!" });
@@ -270,18 +288,18 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteVenda(int id)
+    public async Task<IActionResult> DeletePedido(int id)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
+        await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
         {
-            var venda = await _context.Vendas
+            var venda = await context.Vendas
                 .Include(v => v.ProdutosVendas)
                 .FirstOrDefaultAsync(v => v.Id == id);
 
             if (venda == null) return NotFound(new { message = "Venda não encontrada." });
 
-            var recebimento = await _context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
+            var recebimento = await context.Recebimentos.FirstOrDefaultAsync(r => r.VendaId == venda.Id);
             var now = DateTime.UtcNow;
 
             venda.Status = VendaStatus.Cancelada;
@@ -291,7 +309,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             if (venda.ProdutosVendas != null && venda.ProdutosVendas.Any())
             {
                 var produtoIds = venda.ProdutosVendas.Select(pv => pv.ProdutoId).ToList();
-                var produtos = await _context.Produtos
+                var produtos = await context.Produtos
                     .Where(p => produtoIds.Contains(p.Id))
                     .ToDictionaryAsync(p => p.Id);
 
@@ -307,7 +325,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
 
             if (recebimento != null) recebimento.DeletedAt = now;
 
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return Ok(new { message = "Venda Deletada Com Sucesso e Estoque Estornado!" });

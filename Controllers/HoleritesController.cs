@@ -12,15 +12,8 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class HoleritesController : ControllerBase
+public class HoleritesController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public HoleritesController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     private static decimal CalcularSalarioLiquido(decimal salarioBase, CreateHoleriteDto holerite)
     {
         var salarioLiquido = salarioBase
@@ -36,7 +29,7 @@ public class HoleritesController : ControllerBase
     public async Task<ActionResult<List<HoleriteDto>>> GetHolerites([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var holerites = _context.Holerites
+        var holerites = context.Holerites
             .AsNoTracking()
             .Select(h => new HoleriteDto
             {
@@ -53,7 +46,7 @@ public class HoleritesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<HoleriteDto>> GetHoleriteById(int id)
     {
-        var holerite = await _context.Holerites
+        var holerite = await context.Holerites
             .Include(h => h.Funcionario)
             .FirstOrDefaultAsync(h => h.Id == id);
         if (holerite == null) return NotFound(new { message = "Holerite Não Encontrado" });
@@ -76,10 +69,10 @@ public class HoleritesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto dto)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var funcionario = await _context.Funcionarios
+            var funcionario = await context.Funcionarios
                 .FromSqlInterpolated($"SELECT * FROM Funcionarios WITH (UPDLOCK) WHERE Id = {dto.FuncionarioId}")
                 .FirstOrDefaultAsync();
 
@@ -100,9 +93,9 @@ public class HoleritesController : ControllerBase
                 CreatedAt = DateTime.Now
             };
 
-            _context.Holerites.Add(newHolerite);
+            context.Holerites.Add(newHolerite);
 
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
 
             var newPagamento = new Pagamento
             {
@@ -114,8 +107,8 @@ public class HoleritesController : ControllerBase
                 Status = Status.Pendente
             };
 
-            _context.Pagamentos.Add(newPagamento);
-            await _context.SaveChangesAsync();
+            context.Pagamentos.Add(newPagamento);
+            await context.SaveChangesAsync();
 
             await transaction.CommitAsync();
 
@@ -131,24 +124,24 @@ public class HoleritesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateHolerite(int id, [FromBody] CreateHoleriteDto dto)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
             // 1. Lock no Holerite que está sendo editado
-            var holeriteToUpdate = await _context.Holerites
+            var holeriteToUpdate = await context.Holerites
                 .FromSqlInterpolated($"SELECT * FROM Holerites WITH (UPDLOCK) WHERE Id = {id}")
                 .FirstOrDefaultAsync();
 
             if (holeriteToUpdate == null) return NotFound();
 
             // 2. Busca o Pagamento vinculado e verifica o status
-            var pagamento = await _context.Pagamentos
+            var pagamento = await context.Pagamentos
                 .FirstOrDefaultAsync(p => p.HoleriteId == holeriteToUpdate.Id);
 
             if (pagamento != null && pagamento.Status == Status.Pago)
                 return BadRequest(new { message = "Não é possível alterar um holerite que já foi PAGO." });
 
-            var funcionario = await _context.Funcionarios
+            var funcionario = await context.Funcionarios
                 .FromSqlInterpolated($"SELECT * FROM Funcionarios WITH (UPDLOCK) WHERE Id = {dto.FuncionarioId}")
                 .FirstOrDefaultAsync();
 
@@ -166,7 +159,7 @@ public class HoleritesController : ControllerBase
             holeriteToUpdate.Outros = dto.Outros;
             holeriteToUpdate.SalarioLiquido = novoSalarioLiquido;
 
-            _context.Holerites.Update(holeriteToUpdate);
+            context.Holerites.Update(holeriteToUpdate);
 
             if (pagamento != null)
             {
@@ -176,10 +169,10 @@ public class HoleritesController : ControllerBase
                     $"Pagamento holerite {dto.MesReferencia:MM/yyyy} - {funcionario.Nome} (ATUALIZADO)";
                 pagamento.Valor = novoSalarioLiquido;
 
-                _context.Pagamentos.Update(pagamento);
+                context.Pagamentos.Update(pagamento);
             }
 
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return Ok(new { message = "Holerite e Título Financeiro atualizados com sucesso!" });
@@ -194,20 +187,20 @@ public class HoleritesController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteHolerite(int id)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var holerite = await _context.Holerites.FindAsync(id);
+            var holerite = await context.Holerites.FindAsync(id);
             if (holerite == null) return NotFound();
 
             var agora = DateTime.UtcNow;
             holerite.DeletedAt = agora;
 
-            var pagamento = await _context.Pagamentos
+            var pagamento = await context.Pagamentos
                 .FirstOrDefaultAsync(p => p.HoleriteId == id && p.Status == Status.Pendente);
 
             if (pagamento != null) pagamento.DeletedAt = agora;
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return Ok(new { message = "Holerite e Pagamento removidos." });
