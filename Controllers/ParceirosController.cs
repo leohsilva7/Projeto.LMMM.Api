@@ -29,8 +29,11 @@ public class ParceirosController : ControllerBase
             .AsNoTracking()
             .Select(p => new ParceiroDto
             {
+                Id = p.Id,
                 Nome = p.Nome,
                 Telefone = p.Telefone,
+                Email = p.Email,
+                Estado = p.Estado,
                 Cep = p.Cep,
                 Fornecedor = p.Fornecedor,
                 Ativo = p.Ativo,
@@ -46,6 +49,7 @@ public class ParceirosController : ControllerBase
         if (parceiro == null) return NotFound();
         var parceiroDto = new ParceiroDto
         {
+            Id = parceiro.Id,
             Nome = parceiro.Nome,
             Email = parceiro.Email,
             Documento = parceiro.Documento,
@@ -66,7 +70,8 @@ public class ParceirosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
     {
-        if (await _context.Parceiros.AnyAsync(p => p.Email == dto.Email && p.Documento == dto.Documento))
+        if (await _context.Parceiros
+            .AnyAsync(p => p.Email == dto.Email && p.Documento == dto.Documento))
             return StatusCode(400, new { message = "Esse Parceiro Já Existe" });
         var newParceiro = new Parceiro
         {
@@ -119,6 +124,7 @@ public class ParceirosController : ControllerBase
     {
         var parceiro = await _context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
+        parceiro.Ativo = false;
         parceiro.DeletedAt = DateTime.Now;
         await _context.SaveChangesAsync();
         return StatusCode(200, new { message = "Parceiro Deletado com Sucesso!" });
