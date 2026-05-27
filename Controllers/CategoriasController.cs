@@ -29,13 +29,28 @@ public class CategoriasController(AppDbContext context) : ControllerBase
         var response = await categorias.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+
+    [HttpGet("/api/Categorias/opcoes")]
+    public async Task<IActionResult> GetOpcoes([FromQuery] string? query)
+    {
+        var queryable = context.Categorias.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query))
+            queryable = queryable.Where(c => EF.Functions.Like(c.Nome, $"%{query}%"));
+
+        var categorias = await queryable
+            .OrderBy(c => c.Nome)
+            .Take(25)
+            .Select(c => new { c.Id, c.Nome })
+            .ToListAsync();
+
+        return Ok(new { categorias });
+    }
+
     [HttpGet("/api/Categorias/resumo")]
-    public async Task<ActionResult> GetCategoriasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+    public async Task<ActionResult> GetResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
     {
         if (!DateTime.TryParse($"{year}-{month}-{day}", out var targetDate))
-        {
             return BadRequest(new { Message = "A data fornecida é inválida." });
-        }
         var dateFim = targetDate.AddDays(1);
         var dateInicio = dateFim.AddDays(-30);
 
@@ -50,6 +65,7 @@ public class CategoriasController(AppDbContext context) : ControllerBase
 
         return Ok(new { dateInicio, dateFim, totalCategorias, categoriasRecentes });
     }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoriaDto>> GetCategoriaById(int id)
     {

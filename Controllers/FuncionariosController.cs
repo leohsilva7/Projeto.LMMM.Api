@@ -33,16 +33,22 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
-    [HttpGet("/api/Funcionario/opcoes")]
-    public async Task<ActionResult> GetFuncionariosOpcoes([FromQuery] string? query)
+
+    [HttpGet("/api/Funcionarios/opcoes")]
+    public async Task<IActionResult> GetOpcoes([FromQuery] string? query)
     {
-        var funcionarios = await context.Funcionarios
-            .AsNoTracking()
-            .Where(f => string.IsNullOrEmpty(query) || f.Nome.Contains(query))
+        var queryable = context.Funcionarios.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query))
+            queryable = queryable.Where(f => EF.Functions.Like(f.Nome, $"%{query}%"));
+        var funcionarios = await queryable
+            .OrderBy(f => f.Nome)
+            .Take(25)
             .Select(f => new { f.Id, f.Nome })
             .ToListAsync();
-        return StatusCode(200, new { funcionarios });
+
+        return Ok(new { funcionarios });
     }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<FuncionarioDto>> GetById(int id)
     {

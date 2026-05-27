@@ -29,10 +29,31 @@ public class ParceirosController(AppDbContext context) : ControllerBase
                 Estado = p.Estado,
                 Cep = p.Cep,
                 Fornecedor = p.Fornecedor,
-                Ativo = p.Ativo,
+                Ativo = p.Ativo
             });
         var response = await parceiros.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
+    }
+
+    [HttpGet("/api/Parceiros/opcoes")]
+    public async Task<IActionResult> GetOpcoes(
+        [FromQuery] string? query,
+        [FromQuery] bool? fornecedor)
+    {
+        var queryable = context.Parceiros.AsNoTracking();
+
+        if (fornecedor.HasValue) queryable = queryable.Where(p => p.Fornecedor == fornecedor.Value);
+
+        if (!string.IsNullOrWhiteSpace(query))
+            queryable = queryable.Where(p => EF.Functions.Like(p.Nome, $"%{query}%"));
+
+        var parceiros = await queryable
+            .OrderBy(p => p.Nome)
+            .Take(25)
+            .Select(p => new { p.Id, p.Nome })
+            .ToListAsync();
+
+        return Ok(new { parceiros });
     }
 
     [HttpGet("{id}")]
@@ -64,7 +85,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
     {
         if (await context.Parceiros
-            .AnyAsync(p => p.Email == dto.Email && p.Documento == dto.Documento))
+                .AnyAsync(p => p.Email == dto.Email || p.Documento == dto.Documento || p.Telefone == dto.Telefone))
             return StatusCode(400, new { message = "Esse Parceiro Já Existe" });
         var newParceiro = new Parceiro
         {

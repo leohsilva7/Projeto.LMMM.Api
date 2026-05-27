@@ -6,8 +6,6 @@ using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
 using Projeto.LMMM.Api.Models.DTOs.Pagination;
-using System;
-using static System.Net.Mime.MediaTypeNames;
 
 namespace Projeto.LMMM.Api.Controllers;
 
@@ -47,6 +45,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
             saldo = totalRecebimentos - totalPagamentos
         });
     }
+
     // Pagamentos
     [HttpGet("/api/Pagamentos")]
     public async Task<ActionResult<List<PagamentoDto>>> GetPagamentos([FromQuery] PaginationFilter filter)
@@ -67,21 +66,23 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
         var response = await pagamentos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+
     [HttpGet("/api/Pagamentos/pendentes")]
     public async Task<ActionResult> GetPagamentosPendentes([FromQuery] int year, [FromQuery] int month)
     {
         DateTime? dateInicio = new DateTime(year, month, 1);
         DateTime? dateFim = dateInicio.Value.AddMonths(1);
         var pagamentosPendentes = await context.Pagamentos
-                .AsNoTracking()
-                .Where(p =>
-                    p.DataPagamento >= dateInicio &&
-                    p.DataPagamento < dateFim &&
-                    p.Status != Status.Pago
-                )
-                .CountAsync();
+            .AsNoTracking()
+            .Where(p =>
+                p.DataPagamento >= dateInicio &&
+                p.DataPagamento < dateFim &&
+                p.Status != Status.Pago
+            )
+            .CountAsync();
         return StatusCode(200, new { year, month, dateInicio, dateFim, pagamentosPendentes });
     }
+
     [HttpGet("/api/Pagamentos/resumo")]
     public async Task<ActionResult> GetPagamentosResumo([FromQuery] int year, [FromQuery] int month)
     {
@@ -172,6 +173,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
         var response = await recebimentos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+
     [HttpGet("/api/Recebimentos/resumo")]
     public async Task<ActionResult> GetRecebimentosResumo([FromQuery] int year, [FromQuery] int month)
     {
