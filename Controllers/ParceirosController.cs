@@ -57,7 +57,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
             Ativo = parceiro.Ativo,
             CreatedAt = parceiro.CreatedAt
         };
-        return StatusCode(200, new { parceiroDto });
+        return StatusCode(200, new { data = parceiroDto });
     }
 
     [HttpPost]
