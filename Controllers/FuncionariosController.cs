@@ -12,20 +12,13 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class FuncionariosController : ControllerBase
+public class FuncionariosController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public FuncionariosController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     public async Task<ActionResult<List<FuncionarioDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var funcionarios = _context.Funcionarios
+        var funcionarios = context.Funcionarios
             .AsNoTracking()
             .Select(f => new FuncionarioDto
             {
@@ -43,7 +36,7 @@ public class FuncionariosController : ControllerBase
     [HttpGet("/opcoes")]
     public async Task<ActionResult> GetOpcoesFuncionarios([FromQuery] string? query)
     {
-        var funcionarios = await _context.Funcionarios
+        var funcionarios = await context.Funcionarios
             .AsNoTracking()
             .Where(f => string.IsNullOrEmpty(query) || f.Nome.Contains(query))
             .Select(f => new { f.Id, f.Nome })
@@ -53,7 +46,7 @@ public class FuncionariosController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<FuncionarioDto>> GetById(int id)
     {
-        var funcionario = await _context.Funcionarios.FindAsync(id);
+        var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();
         var funcionarioDto = new FuncionarioDto
         {
@@ -80,7 +73,7 @@ public class FuncionariosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
     {
-        if (await _context.Funcionarios.AnyAsync(f => f.Cpf == dto.Cpf))
+        if (await context.Funcionarios.AnyAsync(f => f.Cpf == dto.Cpf))
             return StatusCode(400, new { message = "Funcionário já existe!" });
         var newFuncionario = new Funcionario
         {
@@ -100,15 +93,15 @@ public class FuncionariosController : ControllerBase
             Estado = dto.Estado,
             CreatedAt = DateTime.Now
         };
-        _context.Funcionarios.Add(newFuncionario);
-        await _context.SaveChangesAsync();
+        context.Funcionarios.Add(newFuncionario);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Funcionário criado com sucesso!" });
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateFuncionario(int id, [FromBody] FuncionarioDto dto)
     {
-        var funcionario = await _context.Funcionarios.FindAsync(id);
+        var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();
         if (!funcionario.Ativo)
             return StatusCode(400, new { message = "Você não Pode Atualizar um Funcionário Desativado." });
@@ -125,18 +118,18 @@ public class FuncionariosController : ControllerBase
         funcionario.Bairro = dto.Bairro;
         funcionario.Estado = dto.Estado;
 
-        _context.Funcionarios.Update(funcionario);
-        await _context.SaveChangesAsync();
+        context.Funcionarios.Update(funcionario);
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Funcionário atualizado com sucesso!" });
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteFuncionario([FromRoute] int id)
     {
-        var funcionario = await _context.Funcionarios.FindAsync(id);
+        var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();
         funcionario.DeletedAt = DateTime.Now;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Funcionário deletado com sucesso!" });
     }
 }

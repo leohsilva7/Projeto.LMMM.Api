@@ -12,20 +12,13 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class CategoriasController : ControllerBase
+public class CategoriasController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public CategoriasController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     public async Task<ActionResult<List<CategoriaDto>>> GetCategorias([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var categorias = _context.Categorias
+        var categorias = context.Categorias
             .AsNoTracking()
             .Select(c => new CategoriaDto
             {
@@ -40,7 +33,7 @@ public class CategoriasController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoriaDto>> GetCategoriaById(int id)
     {
-        var categoria = await _context.Categorias.FindAsync(id);
+        var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
         var categoriaDto = new CategoriaDto
         {
@@ -54,35 +47,35 @@ public class CategoriasController : ControllerBase
     [HttpPost]
     public async Task<ActionResult> CreateCategoria(CategoriaDto categoriaDto)
     {
-        if (await _context.Categorias.AnyAsync(categoria => categoria.Nome == categoriaDto.Nome))
+        if (await context.Categorias.AnyAsync(categoria => categoria.Nome == categoriaDto.Nome))
             return BadRequest(new { message = "Já  existe uma categoria com esse nome" });
         var categoria = new Categoria
         {
             Nome = categoriaDto.Nome,
             CreatedAt = DateTime.Now
         };
-        _context.Categorias.Add(categoria);
-        await _context.SaveChangesAsync();
+        context.Categorias.Add(categoria);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { Message = "Categoria criada com sucesso!" });
     }
 
     [HttpPut("{id}")]
     public async Task<ActionResult> UpdateCategoria(int id, CategoriaDto categoriaDto)
     {
-        var categoria = await _context.Categorias.FindAsync(id);
+        var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
         categoria.Nome = categoriaDto.Nome;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { Message = "Categoria atualizada com sucesso!" });
     }
 
     [HttpDelete("{id}")]
     public async Task<ActionResult> DeleteCategoria(int id)
     {
-        var categoria = await _context.Categorias.FindAsync(id);
+        var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
         categoria.DeletedAt = DateTime.Now;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { Message = "Categoria deletada com sucesso!" });
     }
 }

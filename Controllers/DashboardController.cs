@@ -12,18 +12,17 @@ namespace Projeto.LMMM.Api.Controllers
     [Authorize]
     public class DashboardController(AppDbContext context) : ControllerBase
     {
-        private readonly AppDbContext _context = context;
         [HttpGet("/dashboard/resumo")]
         public async Task<ActionResult> GetDashboardResumo([FromQuery] int year, [FromQuery] int month)
         {
             DateTime? dateInicio = new DateTime(year, month, 1);
             DateTime? dateFim = dateInicio.Value.AddMonths(1);
-            var totalProdutos = await _context.Produtos.AsNoTracking().CountAsync();
-            var estoqueCritico = await _context.Produtos
+            var totalProdutos = await context.Produtos.AsNoTracking().CountAsync();
+            var estoqueCritico = await context.Produtos
                 .AsNoTracking()
                 .Where(p => p.QtdEstoque <= p.EstoqueMin)
                 .CountAsync();
-            var pagamentosPendentes = await _context.Pagamentos
+            var pagamentosPendentes = await context.Pagamentos
                 .AsNoTracking()
                 .Where(p =>
                     p.DataPagamento >= dateInicio &&
@@ -46,7 +45,7 @@ namespace Projeto.LMMM.Api.Controllers
         public async Task<ActionResult<DashboardVendasDto>> GetPedidosDia([FromQuery] int dias = 30)
         {
             var dateLimite = DateTime.Now.AddDays(-dias);
-            var dados = await _context.Vendas
+            var dados = await context.Vendas
                 .AsNoTracking()
                 .Where(v => v.DataHora >= dateLimite)
                 .GroupBy(v => v.DataHora.Date)

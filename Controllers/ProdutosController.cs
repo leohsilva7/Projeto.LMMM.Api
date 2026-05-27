@@ -12,20 +12,13 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class ProdutosController : ControllerBase
+public class ProdutosController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public ProdutosController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     public async Task<ActionResult<List<ProdutoDto>>> getAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var produtos = _context.Produtos
+        var produtos = context.Produtos
             .AsNoTracking()
             .Select(p => new ProdutoDto
             {
@@ -46,7 +39,7 @@ public class ProdutosController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<ProdutoDto>> getById(int id)
     {
-        var produto = await _context.Produtos.FindAsync(id);
+        var produto = await context.Produtos.FindAsync(id);
         if (produto == null) return NotFound();
         var produtoDto = new ProdutoDto
         {
@@ -68,11 +61,11 @@ public class ProdutosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateProduto(CriarProdutoDto produto)
     {
-        var parceiro = await _context.Parceiros.FindAsync(produto.FornecedorId);
+        var parceiro = await context.Parceiros.FindAsync(produto.FornecedorId);
         if (parceiro == null) return StatusCode(404, new { message = "Fornecedor Não Encontrado" });
         if (!parceiro.Fornecedor)
             return StatusCode(400, new { message = "Você Não Pode Atribuir o Fornecedor de um Produto a um Cliente" });
-        if (await _context.Produtos.AnyAsync(p => p.Codigo == produto.Codigo))
+        if (await context.Produtos.AnyAsync(p => p.Codigo == produto.Codigo))
             return BadRequest(new { message = "Já Existe um Produto com Esse Código." });
         var newProduto = new Produto
         {
@@ -89,18 +82,18 @@ public class ProdutosController : ControllerBase
             Ativo = produto.Ativo,
             CreatedAt = DateTime.Now
         };
-        _context.Add(newProduto);
-        await _context.SaveChangesAsync();
+        context.Add(newProduto);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Produto Criado Com Sucesso" });
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateProduto(int id, CriarProdutoDto dto)
     {
-        var produto = await _context.Produtos.FindAsync(id);
+        var produto = await context.Produtos.FindAsync(id);
         if (produto == null) return NotFound();
         if (!produto.Ativo) return StatusCode(400, new { message = "Você não Pode Atualizar Um Produto Desativado" });
-        var parceiro = await _context.Parceiros.FindAsync(produto.FornecedorId);
+        var parceiro = await context.Parceiros.FindAsync(produto.FornecedorId);
         if (parceiro == null) return StatusCode(404, new { message = "Fornecedor Não Encontrado" });
         if (!parceiro.Fornecedor)
             return StatusCode(400, new { message = "Você Não Pode Atribuir o Fornecedor de um Produto a um Cliente" });
@@ -116,18 +109,18 @@ public class ProdutosController : ControllerBase
         produto.CategoriaId = dto.CategoriaId;
         produto.Ativo = dto.Ativo;
 
-        _context.Produtos.Update(produto);
-        await _context.SaveChangesAsync();
+        context.Produtos.Update(produto);
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Produto Atualizado com Sucesso" });
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteProduto(int id)
     {
-        var produto = await _context.Produtos.FindAsync(id);
+        var produto = await context.Produtos.FindAsync(id);
         if (produto == null) return NotFound();
         produto.DeletedAt = DateTime.Now;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Produto Deletado com Sucesso" });
     }
 }

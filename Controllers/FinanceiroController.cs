@@ -12,28 +12,22 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class FinanceiroController : ControllerBase
+public class FinanceiroController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public FinanceiroController(AppDbContext context)
-    {
-        _context = context;
-    }
     // Saldo
     [HttpGet("/saldo")]
     public async Task<ActionResult> GetSaldo([FromQuery] int year, [FromQuery] int month)
     {
         DateTime? dateInicio = new DateTime(year, month, 1);
         DateTime? dateFim = dateInicio.Value.AddMonths(1);
-        decimal? totalRecebimentos = await _context.Recebimentos
+        decimal? totalRecebimentos = await context.Recebimentos
             .AsNoTracking()
             .Where(r =>
                 r.DataRecebimento >= dateInicio &&
                 r.DataRecebimento < dateFim
             )
             .SumAsync(r => r.Valor);
-        decimal? totalPagamentos = await _context.Pagamentos
+        decimal? totalPagamentos = await context.Pagamentos
             .AsNoTracking()
             .Where(p =>
                 p.DataPagamento >= dateInicio &&
@@ -57,7 +51,7 @@ public class FinanceiroController : ControllerBase
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
-        var pagamentos = _context.Pagamentos
+        var pagamentos = context.Pagamentos
             .AsNoTracking()
             .Select(p => new PagamentoDto
             {
@@ -77,7 +71,7 @@ public class FinanceiroController : ControllerBase
     {
         DateTime? dateInicio = new DateTime(year, month, 1);
         DateTime? dateFim = dateInicio.Value.AddMonths(1);
-        decimal? total = await _context.Pagamentos
+        decimal? total = await context.Pagamentos
             .AsNoTracking()
             .Where(p =>
                 p.DataPagamento >= dateInicio &&
@@ -90,7 +84,7 @@ public class FinanceiroController : ControllerBase
     [HttpGet("/pagamentos/{id}")]
     public async Task<ActionResult<PagamentoDto>> GetPagamentoById(int id)
     {
-        var pagamento = await _context.Pagamentos.FindAsync(id);
+        var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
         var pagamentoDto = new PagamentoDto
         {
@@ -116,15 +110,15 @@ public class FinanceiroController : ControllerBase
             Status = Status.Pendente,
             CreatedAt = DateTime.Now
         };
-        _context.Pagamentos.Add(pagamento);
-        await _context.SaveChangesAsync();
+        context.Pagamentos.Add(pagamento);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Pagamento Criado Com Sucesso" });
     }
 
     [HttpPut("/pagamentos/{id}")]
     public async Task<IActionResult> UpdatePagamento(int id, PagamentoDto dto)
     {
-        var pagamento = await _context.Pagamentos.FindAsync(id);
+        var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
         pagamento.DataPagamento = dto.DataPagamento;
         pagamento.DataVencimento = dto.DataVencimento;
@@ -132,17 +126,17 @@ public class FinanceiroController : ControllerBase
         pagamento.Descricao = dto.Descricao;
         pagamento.Status = dto.Status;
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Pagamento Atualizado Com Sucesso" });
     }
 
     [HttpDelete("/pagamentos/{id}")]
     public async Task<IActionResult> DeletePagamento(int id)
     {
-        var pagamento = await _context.Pagamentos.FindAsync(id);
+        var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
-        _context.Pagamentos.Remove(pagamento);
-        await _context.SaveChangesAsync();
+        context.Pagamentos.Remove(pagamento);
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Pagamento Deletado Com Sucesso" });
     }
 
@@ -151,7 +145,7 @@ public class FinanceiroController : ControllerBase
     public async Task<ActionResult<List<RecebimentoDto>>> GetRecebimentos([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var recebimentos = _context.Recebimentos
+        var recebimentos = context.Recebimentos
             .AsNoTracking()
             .Select(r => new RecebimentoDto
             {
@@ -169,7 +163,7 @@ public class FinanceiroController : ControllerBase
         DateTime? dataInicio = new DateTime(year, month, 1);
         DateTime? dataFim = dataInicio.Value.AddMonths(1);
 
-        decimal? total = await _context.Recebimentos
+        decimal? total = await context.Recebimentos
             .AsNoTracking()
             .Where(r =>
                 r.DataRecebimento >= dataInicio &&
@@ -182,7 +176,7 @@ public class FinanceiroController : ControllerBase
     [HttpGet("/recebimentos/{id}")]
     public async Task<ActionResult<RecebimentoDto>> GetRecebimento(int id)
     {
-        var recebimento = await _context.Recebimentos.FindAsync(id);
+        var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return NotFound();
         var recebimentoResponse = new RecebimentoDto
         {
@@ -203,30 +197,30 @@ public class FinanceiroController : ControllerBase
             DataRecebimento = dto.DataRecebimento,
             CreatedAt = DateTime.Now
         };
-        _context.Recebimentos.Add(recebimento);
-        await _context.SaveChangesAsync();
+        context.Recebimentos.Add(recebimento);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Recebimento Criado Com Sucesso" });
     }
 
     [HttpPut("/recebimentos/{id}")]
     public async Task<IActionResult> UpdateRecebimento(int id, RecebimentoDto dto)
     {
-        var recebimento = await _context.Recebimentos.FindAsync(id);
+        var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return StatusCode(404, new { message = "Recebimento Não Encontrado" });
         recebimento.Valor = dto.Valor;
         recebimento.Descricao = dto.Descricao;
         recebimento.DataRecebimento = dto.DataRecebimento;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Recebimento Atualizado Com Sucesso" });
     }
 
     [HttpDelete("/recebimentos/{id}")]
     public async Task<IActionResult> DeleteRecebimento(int id)
     {
-        var recebimento = await _context.Recebimentos.FindAsync(id);
+        var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return StatusCode(404, new { message = "Recebimento Não Encontrado" });
         recebimento.DeletedAt = DateTime.Now;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Recebimento Deletado Com Sucesso" });
     }
 }

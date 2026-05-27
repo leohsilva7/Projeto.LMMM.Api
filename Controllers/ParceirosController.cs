@@ -12,20 +12,13 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class ParceirosController : ControllerBase
+public class ParceirosController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public ParceirosController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     public async Task<ActionResult<List<ParceiroDto>>> GetParceiros([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
-        var parceiros = _context.Parceiros
+        var parceiros = context.Parceiros
             .AsNoTracking()
             .Select(p => new ParceiroDto
             {
@@ -45,7 +38,7 @@ public class ParceirosController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<ParceiroDto>> GetParceiroById(int id)
     {
-        var parceiro = await _context.Parceiros.FindAsync(id);
+        var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
         var parceiroDto = new ParceiroDto
         {
@@ -70,7 +63,7 @@ public class ParceirosController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
     {
-        if (await _context.Parceiros
+        if (await context.Parceiros
             .AnyAsync(p => p.Email == dto.Email && p.Documento == dto.Documento))
             return StatusCode(400, new { message = "Esse Parceiro Já Existe" });
         var newParceiro = new Parceiro
@@ -89,15 +82,15 @@ public class ParceirosController : ControllerBase
             Ativo = dto.Ativo,
             CreatedAt = DateTime.Now
         };
-        _context.Parceiros.Add(newParceiro);
-        await _context.SaveChangesAsync();
+        context.Parceiros.Add(newParceiro);
+        await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Parceiro Criado com Sucesso!" });
     }
 
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateParceiro(int id, [FromBody] ParceiroDto dto)
     {
-        var parceiro = await _context.Parceiros.FindAsync(id);
+        var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
         if (!parceiro.Ativo)
             return StatusCode(400, new { message = "Você Não Pode Atualizar um Parceiro que Não Está Ativo" });
@@ -114,19 +107,19 @@ public class ParceirosController : ControllerBase
         parceiro.Fornecedor = dto.Fornecedor;
         parceiro.Ativo = dto.Ativo;
 
-        _context.Parceiros.Update(parceiro);
-        await _context.SaveChangesAsync();
+        context.Parceiros.Update(parceiro);
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Parceiro Atualizado com Sucesso!" });
     }
 
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteParceiro(int id)
     {
-        var parceiro = await _context.Parceiros.FindAsync(id);
+        var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
         parceiro.Ativo = false;
         parceiro.DeletedAt = DateTime.Now;
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Parceiro Deletado com Sucesso!" });
     }
 }

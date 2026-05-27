@@ -12,21 +12,14 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class EstoquesController : ControllerBase
+public class EstoquesController(AppDbContext context) : ControllerBase
 {
-    private readonly AppDbContext _context;
-
-    public EstoquesController(AppDbContext context)
-    {
-        _context = context;
-    }
-
     [HttpGet]
     public async Task<ActionResult<List<EntradaDto>>> GetEntradas([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
-        var entradas = _context.Entradas
+        var entradas = context.Entradas
             .AsNoTracking()
             .Select(e => new EntradaDto
             {
@@ -43,7 +36,7 @@ public class EstoquesController : ControllerBase
     [HttpGet("{id}")]
     public async Task<ActionResult<EntradaDto>> GetEntradaById(int id)
     {
-        var entrada = await _context.Entradas
+        var entrada = await context.Entradas
             .Include(e => e.Produto)
             .Include(e => e.Produto.Fornecedor)
             .FirstOrDefaultAsync(e => e.Id == id);
@@ -65,10 +58,10 @@ public class EstoquesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> CreateEntrada(CriarEntradaDto dto)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var produto = await _context.Produtos
+            var produto = await context.Produtos
                 .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {dto.ProdutoId}")
                 .FirstOrDefaultAsync();
 
@@ -96,9 +89,9 @@ public class EstoquesController : ControllerBase
             else
                 produto.QtdEstoque += dto.Qtd;
 
-            _context.Produtos.Update(produto);
-            _context.Entradas.Add(entrada);
-            await _context.SaveChangesAsync();
+            context.Produtos.Update(produto);
+            context.Entradas.Add(entrada);
+            await context.SaveChangesAsync();
 
             var responseMessage = "Movimentação Adicionada com Sucesso!";
 
@@ -121,16 +114,16 @@ public class EstoquesController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> UpdateEntrada(int id, CriarEntradaDto dto)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var movimentacaoAntiga = await _context.Entradas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+            var movimentacaoAntiga = await context.Entradas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
 
             if (movimentacaoAntiga == null)
                 return StatusCode(404, new { message = "Movimentação não encontrada" });
 
             // Busca e faz o lock do produto original
-            var produtoAntigo = await _context.Produtos
+            var produtoAntigo = await context.Produtos
                 .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {movimentacaoAntiga.ProdutoId}")
                 .FirstOrDefaultAsync();
 
@@ -142,8 +135,8 @@ public class EstoquesController : ControllerBase
             else
                 produtoAntigo.QtdEstoque -= movimentacaoAntiga.Qtd;
 
-            _context.Produtos.Update(produtoAntigo);
-            await _context.SaveChangesAsync();
+            context.Produtos.Update(produtoAntigo);
+            await context.SaveChangesAsync();
 
             // Define qual produto será atualizado (pode ser o mesmo ou um novo)
             Produto produtoParaAtualizar;
@@ -154,7 +147,7 @@ public class EstoquesController : ControllerBase
             else
             {
                 // Faz o lock do novo produto, caso a movimentação tenha trocado de produto
-                produtoParaAtualizar = await _context.Produtos
+                produtoParaAtualizar = await context.Produtos
                     .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {dto.ProdutoId}")
                     .FirstOrDefaultAsync();
 
@@ -173,9 +166,9 @@ public class EstoquesController : ControllerBase
             else
                 produtoParaAtualizar.QtdEstoque += dto.Qtd;
 
-            _context.Produtos.Update(produtoParaAtualizar);
+            context.Produtos.Update(produtoParaAtualizar);
 
-            var entradaParaAtualizar = await _context.Entradas.FindAsync(id);
+            var entradaParaAtualizar = await context.Entradas.FindAsync(id);
             if (entradaParaAtualizar == null) return NotFound(new { message = "Movimentação Não Encontrada" });
 
             entradaParaAtualizar.ProdutoId = dto.ProdutoId;
@@ -185,8 +178,8 @@ public class EstoquesController : ControllerBase
             entradaParaAtualizar.Saida = dto.Saida;
             entradaParaAtualizar.Motivo = dto.Motivo;
 
-            _context.Entradas.Update(entradaParaAtualizar);
-            await _context.SaveChangesAsync();
+            context.Entradas.Update(entradaParaAtualizar);
+            await context.SaveChangesAsync();
 
             var responseMessage = "Movimentação Atualizada com Sucesso!";
             if (produtoParaAtualizar.QtdEstoque <= produtoParaAtualizar.EstoqueMin)
@@ -207,13 +200,13 @@ public class EstoquesController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteEntrada(int id)
     {
-        await using var transaction = await _context.Database.BeginTransactionAsync();
+        await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var entrada = await _context.Entradas.FindAsync(id);
+            var entrada = await context.Entradas.FindAsync(id);
             if (entrada == null) return StatusCode(404, new { message = "Movimentação não encontrada" });
 
-            var produto = await _context.Produtos
+            var produto = await context.Produtos
                 .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {entrada.ProdutoId}")
                 .FirstOrDefaultAsync();
 
@@ -225,11 +218,11 @@ public class EstoquesController : ControllerBase
                 else
                     produto.QtdEstoque -= entrada.Qtd;
 
-                _context.Produtos.Update(produto);
+                context.Produtos.Update(produto);
             }
 
             entrada.DeletedAt = DateTime.Now;
-            await _context.SaveChangesAsync();
+            await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
             return StatusCode(200, new { message = "Movimentação deletada com sucesso" });
