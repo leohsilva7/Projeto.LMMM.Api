@@ -17,7 +17,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class PedidosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetVendas([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetPedidos([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
@@ -35,8 +35,29 @@ public class PedidosController(AppDbContext context) : ControllerBase
         var response = await query.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return Ok(response);
     }
-    [HttpGet("/resumo")]
-    public async Task<ActionResult> GetVendasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+    [HttpGet("/api/Pedidos/dia")]
+    public async Task<ActionResult> GetPedidosDia([FromQuery] int dias = 30)
+    {
+        var dateLimite = DateTime.Now.AddDays(-dias);
+        var dados = await context.Vendas
+            .AsNoTracking()
+            .Where(v => v.DataHora >= dateLimite)
+            .GroupBy(v => v.DataHora.Date)
+            .Select(group => new DashboardVendasDto
+            {
+                Data = DateOnly.FromDateTime(group.Key),
+                TotalPedidos = group.Count(),
+                TotalFaturamento = group
+                    .Where(v => v.Status == VendaStatus.Concluida)
+                    .SelectMany(v => v.ProdutosVendas)
+                    .Sum(pv => pv.ValorUn * pv.Qtd)
+            })
+            .OrderBy(dto => dto.Data)
+            .ToListAsync();
+        return StatusCode(200, dados);
+    }
+    [HttpGet("/api/Pedidos/resumo")]
+    public async Task<ActionResult> GetPedidosResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
     {
         DateTime? dateInicio = new DateTime(year, month, day);
         DateTime? dateFim = dateInicio.Value.AddDays(1);
@@ -54,9 +75,8 @@ public class PedidosController(AppDbContext context) : ControllerBase
         return StatusCode(200, new { resumo });
     }
     [HttpGet("{id}")]
-    public async Task<ActionResult<ListVendasDto>> GetVendaById(int id)
+    public async Task<ActionResult<ListVendasDto>> GetPedidoById(int id)
     {
-        // Projeção limpa. Não há necessidade de .Include() redundantes quando usamos o .Select()
         var vendaResponse = await context.Vendas
             .AsNoTracking()
             .Where(v => v.Id == id)
@@ -86,7 +106,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateVenda(VendaDto dto)
+    public async Task<IActionResult> CreatePedido(VendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -158,7 +178,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             await context.SaveChangesAsync();
 
             await transaction.CommitAsync();
-            return CreatedAtAction(nameof(GetVendaById), new { id = newVenda.Id }, new { message = "Venda Adicionada Com Sucesso!" });
+            return CreatedAtAction(nameof(GetPedidoById), new { id = newVenda.Id }, new { message = "Venda Adicionada Com Sucesso!" });
         }
         catch (Exception)
         {
@@ -168,7 +188,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateVenda(int id, AtualizarVendaDto dto)
+    public async Task<IActionResult> UpdatePedido(int id, AtualizarVendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -268,7 +288,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteVenda(int id)
+    public async Task<IActionResult> DeletePedido(int id)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try

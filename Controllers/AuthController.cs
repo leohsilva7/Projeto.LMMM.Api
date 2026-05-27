@@ -33,7 +33,7 @@ public class AuthController(AppDbContext context, IConfiguration configuration) 
         return jwt;
     }
 
-    [HttpPost("/auth/register")]
+    [HttpPost("/api/Auth/register")]
     public async Task<IActionResult> Register([FromBody] RegisterDto dto)
     {
         if (await context.Usuarios.AnyAsync(u => u.Email == dto.Email))
@@ -50,7 +50,7 @@ public class AuthController(AppDbContext context, IConfiguration configuration) 
         return StatusCode(201, new { message = "Usuário Cadastrado com Sucesso!" });
     }
 
-    [HttpPost("/auth/login")]
+    [HttpPost("/api/Auth/login")]
     public async Task<IActionResult> Login([FromBody] LoginDto dto)
     {
         var usuario = await context.Usuarios.FirstOrDefaultAsync(u => u.Email == dto.Email);

@@ -33,8 +33,8 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
-    [HttpGet("/opcoes")]
-    public async Task<ActionResult> GetOpcoesFuncionarios([FromQuery] string? query)
+    [HttpGet("/api/Funcionario/opcoes")]
+    public async Task<ActionResult> GetFuncionariosOpcoes([FromQuery] string? query)
     {
         var funcionarios = await context.Funcionarios
             .AsNoTracking()

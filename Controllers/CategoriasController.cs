@@ -29,7 +29,27 @@ public class CategoriasController(AppDbContext context) : ControllerBase
         var response = await categorias.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+    [HttpGet("/api/Categorias/resumo")]
+    public async Task<ActionResult> GetCategoriasResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
+    {
+        if (!DateTime.TryParse($"{year}-{month}-{day}", out var targetDate))
+        {
+            return BadRequest(new { Message = "A data fornecida é inválida." });
+        }
+        var dateFim = targetDate.AddDays(1);
+        var dateInicio = dateFim.AddDays(-30);
 
+        var totalCategorias = await context.Categorias
+            .AsNoTracking()
+            .CountAsync();
+
+        var categoriasRecentes = await context.Categorias
+            .AsNoTracking()
+            .Where(c => c.CreatedAt >= dateInicio && c.CreatedAt < dateFim)
+            .CountAsync();
+
+        return Ok(new { dateInicio, dateFim, totalCategorias, categoriasRecentes });
+    }
     [HttpGet("{id}")]
     public async Task<ActionResult<CategoriaDto>> GetCategoriaById(int id)
     {

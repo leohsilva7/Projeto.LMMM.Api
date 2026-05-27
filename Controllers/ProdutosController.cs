@@ -15,7 +15,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class ProdutosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<ProdutoDto>>> getAll([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<ProdutoDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var produtos = context.Produtos
@@ -35,9 +35,17 @@ public class ProdutosController(AppDbContext context) : ControllerBase
         var response = await produtos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
-
+    [HttpGet("/api/Produtos/estoque-critico")]
+    public async Task<ActionResult> GetProdutosEstoqueCritico()
+    {
+        var estoqueCritico = await context.Produtos
+            .AsNoTracking()
+            .Where(p => p.QtdEstoque <= p.EstoqueMin)
+            .CountAsync();
+        return StatusCode(200, new { estoqueCritico });
+    }
     [HttpGet("{id}")]
-    public async Task<ActionResult<ProdutoDto>> getById(int id)
+    public async Task<ActionResult<ProdutoDto>> GetProdutoById(int id)
     {
         var produto = await context.Produtos.FindAsync(id);
         if (produto == null) return NotFound();
