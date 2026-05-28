@@ -77,7 +77,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
+    public async Task<IActionResult> Create([FromBody] FuncionarioDto dto)
     {
         if (await context.Funcionarios.AnyAsync(f => f.Cpf == dto.Cpf))
             return StatusCode(400, new { message = "Funcionário já existe!" });
@@ -105,7 +105,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateFuncionario(int id, [FromBody] FuncionarioDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] FuncionarioDto dto)
     {
         var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();
@@ -130,7 +130,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteFuncionario([FromRoute] int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();

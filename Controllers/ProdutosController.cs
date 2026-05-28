@@ -38,6 +38,26 @@ public class ProdutosController(AppDbContext context) : ControllerBase
         return StatusCode(200, new { response });
     }
 
+    [HttpGet("/api/Produtos/resumo")]
+    public async Task<ActionResult> GetResumo()
+    {
+        var totalProdutos = await context.Produtos
+            .AsNoTracking()
+            .CountAsync();
+        var produtosAtivos = await context.Produtos
+            .AsNoTracking()
+            .Where(p => p.Ativo)
+            .CountAsync();
+        var estoqueBaixo = await context.Produtos
+            .AsNoTracking()
+            .Where(p => p.QtdEstoque < p.EstoqueMin)
+            .CountAsync();
+        var valorEstoque = await context.Produtos
+            .AsNoTracking()
+            .SumAsync(p => p.Valor * p.QtdEstoque);
+        return Ok(new { totalProdutos, estoqueBaixo, produtosAtivos, valorEstoque });
+    }
+
     [HttpGet("/api/Produtos/estoque-critico")]
     public async Task<ActionResult> GetProdutosEstoqueCritico()
     {

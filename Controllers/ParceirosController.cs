@@ -15,7 +15,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class ParceirosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<ParceiroDto>>> GetParceiros([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<ParceiroDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var parceiros = context.Parceiros
@@ -57,7 +57,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ParceiroDto>> GetParceiroById(int id)
+    public async Task<ActionResult<ParceiroDto>> GetById(int id)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
@@ -82,7 +82,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
+    public async Task<IActionResult> Create([FromBody] ParceiroDto dto)
     {
         if (await context.Parceiros
                 .AnyAsync(p => p.Email == dto.Email || p.Documento == dto.Documento || p.Telefone == dto.Telefone))
@@ -109,7 +109,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateParceiro(int id, [FromBody] ParceiroDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] ParceiroDto dto)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
@@ -134,7 +134,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteParceiro(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();

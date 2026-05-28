@@ -16,7 +16,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class PedidosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetPedidos([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
@@ -77,7 +77,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<ListVendasDto>> GetPedidoById(int id)
+    public async Task<ActionResult<ListVendasDto>> GetById(int id)
     {
         var vendaResponse = await context.Vendas
             .AsNoTracking()
@@ -108,7 +108,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreatePedido(VendaDto dto)
+    public async Task<IActionResult> Create(VendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -183,7 +183,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             await context.SaveChangesAsync();
 
             await transaction.CommitAsync();
-            return CreatedAtAction(nameof(GetPedidoById), new { id = newVenda.Id },
+            return CreatedAtAction(nameof(GetById), new { id = newVenda.Id },
                 new { message = "Venda Adicionada Com Sucesso!" });
         }
         catch (Exception)
@@ -194,7 +194,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdatePedido(int id, AtualizarVendaDto dto)
+    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -295,7 +295,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeletePedido(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try

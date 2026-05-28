@@ -15,7 +15,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class CategoriasController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<CategoriaDto>>> GetCategorias([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<CategoriaDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var categorias = context.Categorias
@@ -67,7 +67,7 @@ public class CategoriasController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<CategoriaDto>> GetCategoriaById(int id)
+    public async Task<ActionResult<CategoriaDto>> GetById(int id)
     {
         var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
@@ -81,7 +81,7 @@ public class CategoriasController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult> CreateCategoria(CategoriaDto categoriaDto)
+    public async Task<ActionResult> Create(CategoriaDto categoriaDto)
     {
         if (await context.Categorias.AnyAsync(categoria => categoria.Nome == categoriaDto.Nome))
             return BadRequest(new { message = "Já  existe uma categoria com esse nome" });
@@ -96,7 +96,7 @@ public class CategoriasController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<ActionResult> UpdateCategoria(int id, CategoriaDto categoriaDto)
+    public async Task<ActionResult> Update(int id, CategoriaDto categoriaDto)
     {
         var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
@@ -106,7 +106,7 @@ public class CategoriasController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<ActionResult> DeleteCategoria(int id)
+    public async Task<ActionResult> Delete(int id)
     {
         var categoria = await context.Categorias.FindAsync(id);
         if (categoria == null) return NotFound();
