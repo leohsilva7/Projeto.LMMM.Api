@@ -1,7 +1,7 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Linq.Expressions;
+using Microsoft.EntityFrameworkCore;
 using Projeto.LMMM.Api.Interfaces;
 using Projeto.LMMM.Api.Models;
-using System.Linq.Expressions;
 
 namespace Projeto.LMMM.Api.Data;
 
@@ -40,7 +40,6 @@ public class AppDbContext : DbContext
             .OnDelete(DeleteBehavior.Restrict);
 
         foreach (var entityType in modelBuilder.Model.GetEntityTypes())
-        {
             if (typeof(ISoftDeletable).IsAssignableFrom(entityType.ClrType))
             {
                 modelBuilder.Entity(entityType.ClrType)
@@ -50,13 +49,9 @@ public class AppDbContext : DbContext
                 {
                     var indicesUnicos = entityType.GetIndexes().Where(i => i.IsUnique);
 
-                    foreach (var index in indicesUnicos)
-                    {
-                        index.SetFilter("[Ativo] = 1");
-                    }
+                    foreach (var index in indicesUnicos) index.SetFilter("[Ativo] = 1");
                 }
             }
-        }
     }
 
     // Método auxiliar para criar a expressão de filtro x => x.DataDelecao == null

@@ -7,6 +7,7 @@ namespace Projeto.LMMM.Api.Models;
 [Index(nameof(Email), IsUnique = true)]
 [Index(nameof(Documento), IsUnique = true)]
 [Index(nameof(Telefone), IsUnique = true)]
+[Index(nameof(Nome), nameof(Fornecedor))]
 // Essa model identifica um parceiro de negócio, como um fornecedor ou cliente.
 public class Parceiro : ISoftDeletable
 {

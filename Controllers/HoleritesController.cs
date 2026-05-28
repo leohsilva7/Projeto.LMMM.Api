@@ -26,7 +26,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<List<HoleriteDto>>> GetHolerites([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<HoleriteDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var holerites = context.Holerites
@@ -44,7 +44,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<ActionResult<HoleriteDto>> GetHoleriteById(int id)
+    public async Task<ActionResult<HoleriteDto>> GetById(int id)
     {
         var holerite = await context.Holerites
             .Include(h => h.Funcionario)
@@ -67,7 +67,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateHolerite([FromBody] CreateHoleriteDto dto)
+    public async Task<IActionResult> Create([FromBody] CreateHoleriteDto dto)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
@@ -122,7 +122,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateHolerite(int id, [FromBody] CreateHoleriteDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] CreateHoleriteDto dto)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
@@ -185,7 +185,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteHolerite(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
         try

@@ -1,4 +1,4 @@
-﻿#nullable enable
+﻿using System.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +7,6 @@ using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
 using Projeto.LMMM.Api.Models.DTOs.Pagination;
-using System.Data;
 
 namespace Projeto.LMMM.Api.Controllers;
 
@@ -17,7 +16,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class PedidosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetPedidos([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
 
@@ -35,6 +34,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
         var response = await query.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return Ok(response);
     }
+
     [HttpGet("/api/Pedidos/dia")]
     public async Task<ActionResult> GetPedidosDia([FromQuery] int dias = 30)
     {
@@ -56,6 +56,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .ToListAsync();
         return StatusCode(200, dados);
     }
+
     [HttpGet("/api/Pedidos/resumo")]
     public async Task<ActionResult> GetPedidosResumo([FromQuery] int year, [FromQuery] int month, [FromQuery] int day)
     {
@@ -74,8 +75,9 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .FirstOrDefaultAsync();
         return StatusCode(200, new { resumo });
     }
+
     [HttpGet("{id}")]
-    public async Task<ActionResult<ListVendasDto>> GetPedidoById(int id)
+    public async Task<ActionResult<ListVendasDto>> GetById(int id)
     {
         var vendaResponse = await context.Vendas
             .AsNoTracking()
@@ -106,7 +108,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreatePedido(VendaDto dto)
+    public async Task<IActionResult> Create(VendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -138,7 +140,10 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 if (produto.QtdEstoque < itemDto.Qtd)
                 {
                     await transaction.RollbackAsync();
-                    return BadRequest(new { message = $"Estoque Insuficiente para o Produto {produto.Nome}. Atual: {produto.QtdEstoque}" });
+                    return BadRequest(new
+                    {
+                        message = $"Estoque Insuficiente para o Produto {produto.Nome}. Atual: {produto.QtdEstoque}"
+                    });
                 }
 
                 produto.QtdEstoque -= itemDto.Qtd;
@@ -178,7 +183,8 @@ public class PedidosController(AppDbContext context) : ControllerBase
             await context.SaveChangesAsync();
 
             await transaction.CommitAsync();
-            return CreatedAtAction(nameof(GetPedidoById), new { id = newVenda.Id }, new { message = "Venda Adicionada Com Sucesso!" });
+            return CreatedAtAction(nameof(GetById), new { id = newVenda.Id },
+                new { message = "Venda Adicionada Com Sucesso!" });
         }
         catch (Exception)
         {
@@ -188,7 +194,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdatePedido(int id, AtualizarVendaDto dto)
+    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto)
     {
         var parceiro = await context.Parceiros.FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -223,10 +229,8 @@ public class PedidosController(AppDbContext context) : ControllerBase
 
             // 1. Devolve o estoque dos itens antigos antes de removê-los
             foreach (var item in venda.ProdutosVendas ?? Enumerable.Empty<ProdutosVenda>())
-            {
                 if (produtosDb.TryGetValue(item.ProdutoId, out var produto))
                     produto.QtdEstoque += item.Qtd;
-            }
 
             // 2. Remove a relação antiga do banco
             if (venda.ProdutosVendas != null)
@@ -247,7 +251,10 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 if (produto.QtdEstoque < itemDto.Qtd)
                 {
                     await transaction.RollbackAsync();
-                    return BadRequest(new { message = $"Estoque Insuficiente para o Produto: {produto.Nome}. Atual: {produto.QtdEstoque}" });
+                    return BadRequest(new
+                    {
+                        message = $"Estoque Insuficiente para o Produto: {produto.Nome}. Atual: {produto.QtdEstoque}"
+                    });
                 }
 
                 produto.QtdEstoque -= itemDto.Qtd;
@@ -288,7 +295,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeletePedido(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await context.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         try
@@ -315,10 +322,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
 
                 foreach (var item in venda.ProdutosVendas)
                 {
-                    if (produtos.TryGetValue(item.ProdutoId, out var produto))
-                    {
-                        produto.QtdEstoque += item.Qtd;
-                    }
+                    if (produtos.TryGetValue(item.ProdutoId, out var produto)) produto.QtdEstoque += item.Qtd;
                     item.DeletedAt = now;
                 }
             }

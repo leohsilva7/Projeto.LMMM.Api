@@ -15,7 +15,7 @@ namespace Projeto.LMMM.Api.Controllers;
 public class ParceirosController(AppDbContext context) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<List<ParceiroDto>>> GetParceiros([FromQuery] PaginationFilter filter)
+    public async Task<ActionResult<List<ParceiroDto>>> GetAll([FromQuery] PaginationFilter filter)
     {
         var validFilter = new PaginationFilter(filter.PageNumber, filter.PageSize);
         var parceiros = context.Parceiros
@@ -29,14 +29,35 @@ public class ParceirosController(AppDbContext context) : ControllerBase
                 Estado = p.Estado,
                 Cep = p.Cep,
                 Fornecedor = p.Fornecedor,
-                Ativo = p.Ativo,
+                Ativo = p.Ativo
             });
         var response = await parceiros.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
 
+    [HttpGet("/api/Parceiros/opcoes")]
+    public async Task<IActionResult> GetOpcoes(
+        [FromQuery] string? query,
+        [FromQuery] bool? fornecedor)
+    {
+        var queryable = context.Parceiros.AsNoTracking();
+
+        if (fornecedor.HasValue) queryable = queryable.Where(p => p.Fornecedor == fornecedor.Value);
+
+        if (!string.IsNullOrWhiteSpace(query))
+            queryable = queryable.Where(p => EF.Functions.Like(p.Nome, $"%{query}%"));
+
+        var parceiros = await queryable
+            .OrderBy(p => p.Nome)
+            .Take(25)
+            .Select(p => new { p.Id, p.Nome })
+            .ToListAsync();
+
+        return Ok(new { parceiros });
+    }
+
     [HttpGet("{id}")]
-    public async Task<ActionResult<ParceiroDto>> GetParceiroById(int id)
+    public async Task<ActionResult<ParceiroDto>> GetById(int id)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
@@ -61,10 +82,10 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateParceiro([FromBody] ParceiroDto dto)
+    public async Task<IActionResult> Create([FromBody] ParceiroDto dto)
     {
         if (await context.Parceiros
-            .AnyAsync(p => p.Email == dto.Email && p.Documento == dto.Documento))
+                .AnyAsync(p => p.Email == dto.Email || p.Documento == dto.Documento || p.Telefone == dto.Telefone))
             return StatusCode(400, new { message = "Esse Parceiro Já Existe" });
         var newParceiro = new Parceiro
         {
@@ -88,7 +109,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateParceiro(int id, [FromBody] ParceiroDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] ParceiroDto dto)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();
@@ -113,7 +134,7 @@ public class ParceirosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteParceiro(int id)
+    public async Task<IActionResult> Delete(int id)
     {
         var parceiro = await context.Parceiros.FindAsync(id);
         if (parceiro == null) return NotFound();

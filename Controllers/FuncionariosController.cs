@@ -33,16 +33,22 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
-    [HttpGet("/api/Funcionario/opcoes")]
-    public async Task<ActionResult> GetFuncionariosOpcoes([FromQuery] string? query)
+
+    [HttpGet("/api/Funcionarios/opcoes")]
+    public async Task<IActionResult> GetOpcoes([FromQuery] string? query)
     {
-        var funcionarios = await context.Funcionarios
-            .AsNoTracking()
-            .Where(f => string.IsNullOrEmpty(query) || f.Nome.Contains(query))
+        var queryable = context.Funcionarios.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query))
+            queryable = queryable.Where(f => EF.Functions.Like(f.Nome, $"%{query}%"));
+        var funcionarios = await queryable
+            .OrderBy(f => f.Nome)
+            .Take(25)
             .Select(f => new { f.Id, f.Nome })
             .ToListAsync();
-        return StatusCode(200, new { funcionarios });
+
+        return Ok(new { funcionarios });
     }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<FuncionarioDto>> GetById(int id)
     {
@@ -71,7 +77,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateFuncionario([FromBody] FuncionarioDto dto)
+    public async Task<IActionResult> Create([FromBody] FuncionarioDto dto)
     {
         if (await context.Funcionarios.AnyAsync(f => f.Cpf == dto.Cpf))
             return StatusCode(400, new { message = "Funcionário já existe!" });
@@ -99,7 +105,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateFuncionario(int id, [FromBody] FuncionarioDto dto)
+    public async Task<IActionResult> Update(int id, [FromBody] FuncionarioDto dto)
     {
         var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();
@@ -124,7 +130,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> DeleteFuncionario([FromRoute] int id)
+    public async Task<IActionResult> Delete([FromRoute] int id)
     {
         var funcionario = await context.Funcionarios.FindAsync(id);
         if (funcionario == null) return NotFound();

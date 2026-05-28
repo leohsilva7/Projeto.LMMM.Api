@@ -22,7 +22,9 @@ public class ProdutosController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(p => new ProdutoDto
             {
+                Id = p.Id,
                 Nome = p.Nome,
+                NomeFornecedor = p.Fornecedor.Nome,
                 Codigo = p.Codigo,
                 EstoqueMax = p.EstoqueMax,
                 EstoqueMin = p.EstoqueMin,
@@ -35,6 +37,27 @@ public class ProdutosController(AppDbContext context) : ControllerBase
         var response = await produtos.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+
+    [HttpGet("/api/Produtos/resumo")]
+    public async Task<ActionResult> GetResumo()
+    {
+        var totalProdutos = await context.Produtos
+            .AsNoTracking()
+            .CountAsync();
+        var produtosAtivos = await context.Produtos
+            .AsNoTracking()
+            .Where(p => p.Ativo)
+            .CountAsync();
+        var estoqueBaixo = await context.Produtos
+            .AsNoTracking()
+            .Where(p => p.QtdEstoque < p.EstoqueMin)
+            .CountAsync();
+        var valorEstoque = await context.Produtos
+            .AsNoTracking()
+            .SumAsync(p => p.Valor * p.QtdEstoque);
+        return Ok(new { totalProdutos, estoqueBaixo, produtosAtivos, valorEstoque });
+    }
+
     [HttpGet("/api/Produtos/estoque-critico")]
     public async Task<ActionResult> GetProdutosEstoqueCritico()
     {
@@ -44,10 +67,15 @@ public class ProdutosController(AppDbContext context) : ControllerBase
             .CountAsync();
         return StatusCode(200, new { estoqueCritico });
     }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<ProdutoDto>> GetProdutoById(int id)
     {
-        var produto = await context.Produtos.FindAsync(id);
+        var produto = await context.Produtos
+            .AsNoTracking()
+            .Include(p => p.Fornecedor)
+            .Include(p => p.Categoria)
+            .FirstOrDefaultAsync(p => p.Id == id);
         if (produto == null) return NotFound();
         var produtoDto = new ProdutoDto
         {
