@@ -23,28 +23,34 @@ public class EstoquesController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(e => new EntradaDto
             {
+                Id = e.Id,
                 NomeProduto = e.Produto.Nome,
                 Qtd = e.Qtd,
                 Saida = e.Saida,
-                CreatedAt = e.CreatedAt
+                DataHora = e.DataHora
             });
 
         var response = await entradas.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
-        return StatusCode(200, new { response });
+        return Ok(new { response });
     }
 
     [HttpGet("{id}")]
     public async Task<ActionResult<EntradaDto>> GetEntradaById(int id)
     {
         var entrada = await context.Entradas
+            .AsNoTracking()
             .Include(e => e.Produto)
-            .Include(e => e.Produto.Fornecedor)
+            .ThenInclude(p => p.Fornecedor)
             .FirstOrDefaultAsync(e => e.Id == id);
-        if (entrada == null) return NotFound(new { message = "Movimentação de Estoque Não Encontrada" });
+
+        if (entrada == null)
+            return NotFound(new { message = "Movimentação de Estoque Não Encontrada" });
+
         var entradaResponse = new EntradaDto
         {
+            Id = entrada.Id,
             NomeProduto = entrada.Produto.Nome,
-            NomeFornecedor = entrada.Produto.Fornecedor.Nome,
+            NomeFornecedor = entrada.Produto.Fornecedor?.Nome ?? "Sem Fornecedor",
             DataHora = entrada.DataHora,
             Qtd = entrada.Qtd,
             Valor = entrada.Valor,
@@ -52,6 +58,7 @@ public class EstoquesController(AppDbContext context) : ControllerBase
             Motivo = entrada.Motivo,
             CreatedAt = entrada.CreatedAt
         };
+
         return Ok(entradaResponse);
     }
 
@@ -65,9 +72,9 @@ public class EstoquesController(AppDbContext context) : ControllerBase
                 .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {dto.ProdutoId}")
                 .FirstOrDefaultAsync();
 
-            if (produto == null) return StatusCode(404, new { message = "Produto não encontrado" });
+            if (produto == null)
+                return NotFound(new { message = "Produto não encontrado" });
 
-            // Validação de estoque para saídas
             if (dto.Saida && dto.Qtd > produto.QtdEstoque)
                 return BadRequest(new
                     { errors = new { Qtd = $"Estoque Insuficiente. Estoque Atual: {produto.QtdEstoque}" } });
@@ -80,27 +87,20 @@ public class EstoquesController(AppDbContext context) : ControllerBase
                 Valor = produto.Valor * dto.Qtd,
                 Saida = dto.Saida,
                 Motivo = dto.Motivo,
-                CreatedAt = DateTime.Now
+                CreatedAt = DateTime.UtcNow
             };
 
-            // Atualiza o estoque dependendo se é Entrada ou Saída
-            if (dto.Saida)
-                produto.QtdEstoque -= dto.Qtd;
-            else
-                produto.QtdEstoque += dto.Qtd;
+            produto.QtdEstoque += dto.Saida ? -dto.Qtd : dto.Qtd;
 
             context.Produtos.Update(produto);
             context.Entradas.Add(entrada);
+
             await context.SaveChangesAsync();
-
-            var responseMessage = "Movimentação Adicionada com Sucesso!";
-
-            if (produto.QtdEstoque <= produto.EstoqueMin)
-                responseMessage =
-                    "Movimentação Adicionada com Sucesso. ATENÇÃO: O ESTOQUE ATINGIU OU ESTÁ ABAIXO DO LIMITE MÍNIMO";
-
-            // Confirma as alterações
             await transaction.CommitAsync();
+
+            var responseMessage = produto.QtdEstoque <= produto.EstoqueMin
+                ? "Movimentação Adicionada com Sucesso. ATENÇÃO: O ESTOQUE ATINGIU OU ESTÁ ABAIXO DO LIMITE MÍNIMO"
+                : "Movimentação Adicionada com Sucesso!";
 
             return StatusCode(201, new { message = responseMessage });
         }
@@ -117,78 +117,103 @@ public class EstoquesController(AppDbContext context) : ControllerBase
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var movimentacaoAntiga = await context.Entradas.AsNoTracking().FirstOrDefaultAsync(e => e.Id == id);
+            var entradaParaAtualizar = await context.Entradas.FirstOrDefaultAsync(e => e.Id == id);
+            if (entradaParaAtualizar == null)
+                return NotFound(new { message = "Movimentação não encontrada" });
 
-            if (movimentacaoAntiga == null)
-                return StatusCode(404, new { message = "Movimentação não encontrada" });
+            List<Produto> produtos;
 
-            // Busca e faz o lock do produto original
-            var produtoAntigo = await context.Produtos
-                .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {movimentacaoAntiga.ProdutoId}")
-                .FirstOrDefaultAsync();
-
-            if (produtoAntigo == null) return NotFound(new { message = "Produto Não Encontrado" });
-
-            // Reverte a movimentação antiga
-            if (movimentacaoAntiga.Saida)
-                produtoAntigo.QtdEstoque += movimentacaoAntiga.Qtd;
-            else
-                produtoAntigo.QtdEstoque -= movimentacaoAntiga.Qtd;
-
-            context.Produtos.Update(produtoAntigo);
-            await context.SaveChangesAsync();
-
-            // Define qual produto será atualizado (pode ser o mesmo ou um novo)
-            Produto produtoParaAtualizar;
-            if (movimentacaoAntiga.ProdutoId == dto.ProdutoId)
+            if (entradaParaAtualizar.ProdutoId == dto.ProdutoId)
             {
-                produtoParaAtualizar = produtoAntigo;
-            }
-            else
-            {
-                // Faz o lock do novo produto, caso a movimentação tenha trocado de produto
-                produtoParaAtualizar = await context.Produtos
-                    .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {dto.ProdutoId}")
+                var prod = await context.Produtos
+                    .FromSqlInterpolated(
+                        $"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {entradaParaAtualizar.ProdutoId}")
                     .FirstOrDefaultAsync();
 
-                if (produtoParaAtualizar == null)
-                    return StatusCode(404, new { message = "Novo Produto não encontrado" });
+                if (prod == null) return NotFound(new { message = "Produto não encontrado" });
+                produtos = [prod];
+            }
+            else
+            {
+                var idMin = Math.Min(entradaParaAtualizar.ProdutoId, dto.ProdutoId);
+                var idMax = Math.Max(entradaParaAtualizar.ProdutoId, dto.ProdutoId);
+
+                produtos = await context.Produtos
+                    .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {idMin} OR Id = {idMax}")
+                    .ToListAsync();
+
+                if (produtos.Count < 2)
+                    return BadRequest(new { message = "Um ou ambos os produtos não foram encontrados." });
             }
 
-            if (dto.Saida && dto.Qtd > produtoParaAtualizar.QtdEstoque)
+            var produtoAntigo = produtos.First(p => p.Id == entradaParaAtualizar.ProdutoId);
+            var produtoNovo = produtos.First(p => p.Id == dto.ProdutoId);
+
+            var estoqueSimuladoAntigo = produtoAntigo.QtdEstoque +
+                                        (entradaParaAtualizar.Saida
+                                            ? entradaParaAtualizar.Qtd
+                                            : -entradaParaAtualizar.Qtd);
+
+            if (estoqueSimuladoAntigo < 0)
                 return BadRequest(new
                 {
-                    errors = new { Qtd = $"Estoque Insuficiente. Estoque Atual: {produtoParaAtualizar.QtdEstoque}" }
+                    errors = new
+                    {
+                        Qtd =
+                            $"Operação cancelada. Desfazer a movimentação antiga deixaria o produto antigo com estoque negativo ({estoqueSimuladoAntigo})."
+                    }
                 });
 
-            if (dto.Saida)
-                produtoParaAtualizar.QtdEstoque -= dto.Qtd;
+            if (entradaParaAtualizar.ProdutoId == dto.ProdutoId)
+            {
+                var estoqueFinal = estoqueSimuladoAntigo + (dto.Saida ? -dto.Qtd : dto.Qtd);
+                if (estoqueFinal < 0)
+                    return BadRequest(new
+                    {
+                        errors = new
+                            { Qtd = $"Estoque Insuficiente após a alteração. Estoque resultante seria: {estoqueFinal}" }
+                    });
+
+                produtoAntigo.QtdEstoque = estoqueFinal;
+            }
             else
-                produtoParaAtualizar.QtdEstoque += dto.Qtd;
+            {
+                var estoqueFinalNovo = produtoNovo.QtdEstoque + (dto.Saida ? -dto.Qtd : dto.Qtd);
+                if (estoqueFinalNovo < 0)
+                    return BadRequest(new
+                    {
+                        errors = new
+                        {
+                            Qtd =
+                                $"Estoque Insuficiente no novo produto ({produtoNovo.Nome}). Estoque Atual: {produtoNovo.QtdEstoque}"
+                        }
+                    });
 
-            context.Produtos.Update(produtoParaAtualizar);
+                produtoAntigo.QtdEstoque = estoqueSimuladoAntigo;
+                produtoNovo.QtdEstoque = estoqueFinalNovo;
+                context.Produtos.Update(produtoNovo);
+            }
 
-            var entradaParaAtualizar = await context.Entradas.FindAsync(id);
-            if (entradaParaAtualizar == null) return NotFound(new { message = "Movimentação Não Encontrada" });
+            context.Produtos.Update(produtoAntigo);
 
             entradaParaAtualizar.ProdutoId = dto.ProdutoId;
             entradaParaAtualizar.DataHora = dto.DataHora;
             entradaParaAtualizar.Qtd = dto.Qtd;
-            entradaParaAtualizar.Valor = produtoParaAtualizar.Valor * dto.Qtd;
+            entradaParaAtualizar.Valor = produtoNovo.Valor * dto.Qtd;
             entradaParaAtualizar.Saida = dto.Saida;
             entradaParaAtualizar.Motivo = dto.Motivo;
 
             context.Entradas.Update(entradaParaAtualizar);
+
             await context.SaveChangesAsync();
-
-            var responseMessage = "Movimentação Atualizada com Sucesso!";
-            if (produtoParaAtualizar.QtdEstoque <= produtoParaAtualizar.EstoqueMin)
-                responseMessage =
-                    "Movimentação Atualizada com Sucesso. ATENÇÃO: O ESTOQUE ATINGIU OU ESTÁ ABAIXO DO LIMITE MÍNIMO";
-
             await transaction.CommitAsync();
 
-            return StatusCode(200, new { message = responseMessage });
+            var produtoAlerta = entradaParaAtualizar.ProdutoId == dto.ProdutoId ? produtoAntigo : produtoNovo;
+            var responseMessage = produtoAlerta.QtdEstoque <= produtoAlerta.EstoqueMin
+                ? "Movimentação Atualizada com Sucesso. ATENÇÃO: O ESTOQUE ATINGIU OU ESTÁ ABAIXO DO LIMITE MÍNIMO"
+                : "Movimentação Atualizada com Sucesso!";
+
+            return Ok(new { message = responseMessage });
         }
         catch (Exception)
         {
@@ -203,8 +228,15 @@ public class EstoquesController(AppDbContext context) : ControllerBase
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
         {
-            var entrada = await context.Entradas.FindAsync(id);
-            if (entrada == null) return StatusCode(404, new { message = "Movimentação não encontrada" });
+            var entrada = await context.Entradas
+                .FromSqlInterpolated($"SELECT * FROM Entradas WITH (UPDLOCK) WHERE Id = {id}")
+                .FirstOrDefaultAsync();
+
+            if (entrada == null)
+                return NotFound(new { message = "Movimentação não encontrada" });
+
+            if (entrada.DeletedAt != null)
+                return BadRequest(new { message = "Esta movimentação já foi excluída anteriormente." });
 
             var produto = await context.Produtos
                 .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id = {entrada.ProdutoId}")
@@ -212,20 +244,26 @@ public class EstoquesController(AppDbContext context) : ControllerBase
 
             if (produto != null)
             {
-                // Faz a operação inversa para restaurar o estoque
-                if (entrada.Saida)
-                    produto.QtdEstoque += entrada.Qtd;
-                else
-                    produto.QtdEstoque -= entrada.Qtd;
+                var novoEstoque = produto.QtdEstoque + (entrada.Saida ? entrada.Qtd : -entrada.Qtd);
 
+                if (novoEstoque < 0)
+                    return BadRequest(new
+                    {
+                        message =
+                            "Não é possível deletar esta movimentação, pois o estoque do produto ficaria negativo."
+                    });
+
+                produto.QtdEstoque = novoEstoque;
                 context.Produtos.Update(produto);
             }
 
-            entrada.DeletedAt = DateTime.Now;
+            entrada.DeletedAt = DateTime.UtcNow;
+            context.Entradas.Update(entrada);
+
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
-            return StatusCode(200, new { message = "Movimentação deletada com sucesso" });
+            return Ok(new { message = "Movimentação deletada com sucesso e estoque estornado!" });
         }
         catch (Exception)
         {
