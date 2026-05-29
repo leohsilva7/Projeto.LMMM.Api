@@ -4,6 +4,7 @@ namespace Projeto.LMMM.Api.Models.DTOs;
 
 public class EntradaDto
 {
+    public int Id { get; set; }
     public string NomeProduto { get; set; }
     public string NomeFornecedor { get; set; }
     public DateTime DataHora { get; set; }
@@ -21,9 +22,6 @@ public class CriarEntradaDto
     [Required] public DateTime DataHora { get; set; }
 
     [Required] public int Qtd { get; set; }
-
-    [Required] public decimal Valor { get; set; }
-
     [Required] public string? Motivo { get; set; }
 
     [Required] public bool Saida { get; set; }

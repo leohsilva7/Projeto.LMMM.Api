@@ -5,7 +5,7 @@ namespace Projeto.LMMM.Api.Models;
 public class Entrada : ISoftDeletable
 {
     public int Id { get; set; }
-    public int? ProdutoId { get; set; }
+    public int ProdutoId { get; set; }
     public Produto? Produto { get; set; }
     public DateTime DataHora { get; set; }
     public int Qtd { get; set; }

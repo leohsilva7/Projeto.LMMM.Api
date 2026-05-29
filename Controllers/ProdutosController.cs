@@ -38,6 +38,22 @@ public class ProdutosController(AppDbContext context) : ControllerBase
         return StatusCode(200, new { response });
     }
 
+    [HttpGet("/api/Produtos/opcoes")]
+    public async Task<IActionResult> GetOpcoes([FromQuery] string? query)
+    {
+        var queryable = context.Produtos
+            .AsNoTracking();
+        if (!string.IsNullOrEmpty(query)) queryable = queryable.Where(p => p.Nome.Contains(query));
+
+        var produtos = await queryable
+            .Where(p => p.Ativo)
+            .OrderBy(p => p.Nome)
+            .Take(25)
+            .Select(p => new { p.Id, p.Nome })
+            .ToListAsync();
+        return Ok(produtos);
+    }
+
     [HttpGet("/api/Produtos/resumo")]
     public async Task<ActionResult> GetResumo()
     {
