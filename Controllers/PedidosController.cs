@@ -129,7 +129,18 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .FirstOrDefaultAsync();
         return StatusCode(200, new { resumo });
     }
-
+    [HttpGet("/api/Pedidos/pendentes")]
+    public async Task<ActionResult> GetPendentes([FromQuery] int year, int month)
+    {
+        DateTime? dateInicio = new DateTime(year, month, 1);
+        DateTime? dateFim = dateInicio.Value.AddMonths(1);
+        var pedidosPendentes = await context.Vendas
+            .AsNoTracking()
+            .Where(v => v.Status == VendaStatus.Pendente)
+            .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
+            .CountAsync();
+        return Ok(new { pedidosPendentes });
+    }
     [HttpGet("{id}")]
     public async Task<ActionResult<ListVendasDto>> GetById(int id)
     {

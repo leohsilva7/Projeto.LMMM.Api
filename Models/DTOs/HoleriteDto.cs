@@ -17,7 +17,7 @@ public class HoleriteDto
     public decimal IRRF { get; set; }
     public decimal Beneficios { get; set; }
     public decimal Outros { get; set; }
-
+    public int FuncionarioId { get; set; }
     [JsonConverter(typeof(JsonStringEnumConverter))]
     public Status Status { get; set; }
     public decimal SalarioLiquido { get; set; }

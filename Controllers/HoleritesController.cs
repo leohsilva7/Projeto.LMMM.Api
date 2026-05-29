@@ -33,14 +33,37 @@ public class HoleritesController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(h => new HoleriteDto
             {
+                Id = h.Id,
                 NomeFuncionario = h.Funcionario.Nome,
                 MesReferencia = h.Referencia,
                 SalarioBase = h.SalarioBase,
                 SalarioLiquido = h.SalarioLiquido,
+                Status = h.Status,
                 CreatedAt = h.CreatedAt
             });
         var response = await holerites.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
+    }
+    [HttpGet("/api/Holerites/dashboard")]
+    public async Task<ActionResult> GetDashboard([FromQuery] int year, [FromQuery] int month)
+    {
+        var dados = await context.Holerites
+            .AsNoTracking()
+            .Select(h => new
+            {
+                IsPaga = h.Status == Status.Pago,
+                IsPendente = h.Status == Status.Pendente,
+                Valor = h.SalarioLiquido
+            })
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalPagos = g.Count(x => x.IsPaga),
+                Total = g.Sum(h => h.Valor),
+                TotalPendentes = g.Count(x => x.IsPendente)
+            })
+            .FirstOrDefaultAsync();
+        return Ok(new { data = dados });
     }
     [HttpGet("/api/Holerites/mensal")]
     public async Task<ActionResult> GetMensal([FromQuery] int year, int month)
@@ -67,15 +90,18 @@ public class HoleritesController(AppDbContext context) : ControllerBase
         if (holerite == null) return NotFound(new { message = "Holerite Não Encontrado" });
         var holeriteDto = new HoleriteDto
         {
+            Id = holerite.Id,
             NomeFuncionario = holerite.Funcionario.Nome,
             MesReferencia = holerite.Referencia,
             HorasExtra = holerite.HoraExtra,
             SalarioBase = holerite.SalarioBase,
             INSS = holerite.INSS,
             IRRF = holerite.IRRF,
+            FuncionarioId = holerite.FuncionarioId,
             Beneficios = holerite.Beneficios,
             Outros = holerite.Outros,
             SalarioLiquido = holerite.SalarioLiquido,
+            Status = holerite.Status,
             CreatedAt = holerite.CreatedAt
         };
         return StatusCode(200, new { holeriteDto });
@@ -170,6 +196,7 @@ public class HoleritesController(AppDbContext context) : ControllerBase
             holeriteToUpdate.SalarioBase = funcionario.Salario;
             holeriteToUpdate.INSS = dto.INSS;
             holeriteToUpdate.IRRF = dto.IRRF;
+            holeriteToUpdate.Status = dto.Status;
             holeriteToUpdate.Beneficios = dto.Beneficios;
             holeriteToUpdate.Outros = dto.Outros;
             holeriteToUpdate.SalarioLiquido = novoSalarioLiquido;
