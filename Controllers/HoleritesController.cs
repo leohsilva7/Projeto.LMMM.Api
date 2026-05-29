@@ -42,7 +42,22 @@ public class HoleritesController(AppDbContext context) : ControllerBase
         var response = await holerites.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+    [HttpGet("/api/Holerites/mensal")]
+    public async Task<ActionResult> GetMensal([FromQuery] int year, int month)
+    {
+        if (month < 1 || month > 12 || year < 1)
+        {
+            return BadRequest("Ano ou mês informados são inválidos.");
+        }
+        DateTime dateInicio = new DateTime(year, month, 1);
+        DateTime dateFim = dateInicio.AddMonths(1);
 
+        var totalSalarios = await context.Holerites
+            .AsNoTracking()
+            .Where(h => h.CreatedAt >= dateInicio && h.CreatedAt < dateFim)
+            .SumAsync(h => h.SalarioLiquido);
+        return Ok(new { totalSalarios });
+    }
     [HttpGet("{id}")]
     public async Task<ActionResult<HoleriteDto>> GetById(int id)
     {

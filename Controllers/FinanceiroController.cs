@@ -56,6 +56,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(p => new PagamentoDto
             {
+                Id = p.Id,
                 DataPagamento = p.DataPagamento,
                 DataVencimento = p.DataVencimento,
                 Valor = p.Valor,
@@ -166,6 +167,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(r => new RecebimentoDto
             {
+                Id = r.Id,
                 DataRecebimento = r.DataRecebimento,
                 Valor = r.Valor,
                 Descricao = r.Descricao

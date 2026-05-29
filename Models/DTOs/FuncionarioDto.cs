@@ -4,6 +4,7 @@ namespace Projeto.LMMM.Api.Models.DTOs;
 
 public class FuncionarioDto
 {
+    public int Id { get; set; }
     [Required] public string Nome { get; set; }
 
     [Required] public decimal Salario { get; set; }

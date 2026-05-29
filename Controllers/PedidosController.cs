@@ -23,6 +23,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .AsNoTracking()
             .Select(v => new ListVendasDto
             {
+                Id = v.Id,
                 DataHora = v.DataHora,
                 Valor = v.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn),
                 NomeCliente = v.Cliente.Nome,
@@ -37,28 +38,54 @@ public class PedidosController(AppDbContext context) : ControllerBase
     [HttpGet("/api/Pedidos/dashboard")]
     public async Task<ActionResult> GetDashboard([FromQuery] int year, [FromQuery] int month)
     {
-        DateTime? dateInicio = new DateTime(year, month, 1);
-        DateTime? dateFim = dateInicio.Value.AddMonths(1);
-        var totalPedidos = await context.Vendas
+        if (month < 1 || month > 12 || year < 1)
+        {
+            return BadRequest("Ano ou mês informados são inválidos.");
+        }
+
+        DateTime dateInicio = new DateTime(year, month, 1);
+        DateTime dateFim = dateInicio.AddMonths(1);
+
+        var dadosAgrupados = await context.Vendas
             .AsNoTracking()
-            .Where(v => v.Status == VendaStatus.Concluida)
-            .CountAsync();
-        var pedidosMes = await context.Vendas
-            .AsNoTracking()
-            .Where(v => v.Status == VendaStatus.Concluida)
-            .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
-            .CountAsync();
-        var ticketMedio = await context.Vendas
-            .AsNoTracking()
-            .Where(v => v.Status == VendaStatus.Concluida)
-            .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
-            .AverageAsync(v => v.ProdutosVendas.Sum(pv => pv.ValorUn * pv.Qtd));
-        var faturamentoMes = await context.Vendas
-            .AsNoTracking()
-            .Where(v => v.Status == VendaStatus.Concluida)
-            .Where(v => v.DataHora >= dateInicio && v.DataHora < dateFim)
-            .SumAsync(v => v.ProdutosVendas.Sum(pv => pv.ValorUn * pv.Qtd));
-        return Ok(new { totalPedidos, pedidosMes, ticketMedio, faturamentoMes });
+            .Select(v => new
+            {
+                IsConcluida = v.Status == VendaStatus.Concluida,
+                PertenceAoMes = v.Status == VendaStatus.Concluida && v.DataHora >= dateInicio && v.DataHora < dateFim,
+                ValorTotalVenda = v.ProdutosVendas.Sum(pv => pv.ValorUn * pv.Qtd)
+            })
+            .GroupBy(_ => 1)
+            .Select(g => new
+            {
+                TotalPedidos = g.Count(x => x.IsConcluida),
+                PedidosMes = g.Count(x => x.PertenceAoMes),
+                FaturamentoMes = g.Where(x => x.PertenceAoMes).Sum(x => (decimal?)x.ValorTotalVenda) ?? 0,
+                TicketMedio = g.Where(x => x.PertenceAoMes).Average(x => (decimal?)x.ValorTotalVenda) ?? 0
+            })
+            .FirstOrDefaultAsync();
+
+        if (dadosAgrupados is null)
+        {
+            return Ok(new
+            {
+                totalPedidos = 0,
+                pedidosMes = 0,
+                ticketMedio = 0,
+                faturamentoMes = 0,
+                year,
+                month
+            });
+        }
+
+        return Ok(new
+        {
+            totalPedidos = dadosAgrupados.TotalPedidos,
+            pedidosMes = dadosAgrupados.PedidosMes,
+            ticketMedio = dadosAgrupados.TicketMedio,
+            faturamentoMes = dadosAgrupados.FaturamentoMes,
+            year,
+            month
+        });
     }
 
     [HttpGet("/api/Pedidos/dia")]
@@ -339,8 +366,10 @@ public class PedidosController(AppDbContext context) : ControllerBase
                     .OrderBy(pid => pid)
                     .ToList();
 
+                var idsConcatenados = string.Join(",", produtoIdsOrdenados);
+
                 var produtos = await context.Produtos
-                    .FromSqlInterpolated($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id IN ({produtoIdsOrdenados})")
+                    .FromSqlRaw($"SELECT * FROM Produtos WITH (UPDLOCK) WHERE Id IN ({idsConcatenados})")
                     .ToDictionaryAsync(p => p.Id);
 
                 foreach (var item in venda.ProdutosVendas)
@@ -355,7 +384,6 @@ public class PedidosController(AppDbContext context) : ControllerBase
             if (recebimento != null)
                 recebimento.DeletedAt = now;
 
-
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
 
@@ -364,7 +392,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
         catch (Exception)
         {
             await transaction.RollbackAsync();
-            return StatusCode(500, new { message = "Ocorreu um erro ao deletar a venda" });
+            return StatusCode(500, new { message = "Ocorreu um erro interno ao deletar a venda" });
         }
     }
 }

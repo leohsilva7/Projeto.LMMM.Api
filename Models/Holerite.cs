@@ -15,6 +15,7 @@ public class Holerite : ISoftDeletable
     public decimal Beneficios { get; set; }
     public decimal Outros { get; set; }
     public decimal SalarioLiquido { get; set; }
+    public Status Status { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
     public DateTime? DeletedAt { get; set; }
 }
