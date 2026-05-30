@@ -5,6 +5,7 @@ namespace Projeto.LMMM.Api.Models.DTOs;
 
 public class ListVendasDto
 {
+    public int Id { get; set; }
     public DateTime DataHora { get; set; }
     public decimal Valor { get; set; }
     public string NomeCliente { get; set; }

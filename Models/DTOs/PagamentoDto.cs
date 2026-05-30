@@ -5,6 +5,7 @@ namespace Projeto.LMMM.Api.Models.DTOs;
 
 public class PagamentoDto
 {
+    public int Id { get; set; }
     public DateTime DataPagamento { get; set; }
     public decimal Valor { get; set; }
     public string Descricao { get; set; }
