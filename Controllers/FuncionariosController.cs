@@ -34,6 +34,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
         var response = await funcionarios.ToPagedResponseAsync(validFilter.PageNumber, validFilter.PageSize);
         return StatusCode(200, new { response });
     }
+
     [HttpGet("/api/Funcionarios/dashboard")]
     public async Task<ActionResult> GetDashboard()
     {
@@ -42,6 +43,7 @@ public class FuncionariosController(AppDbContext context) : ControllerBase
             .CountAsync(f => f.Ativo);
         return Ok(new { totalAtivos });
     }
+
     [HttpGet("/api/Funcionarios/opcoes")]
     public async Task<IActionResult> GetOpcoes([FromQuery] string? query)
     {
