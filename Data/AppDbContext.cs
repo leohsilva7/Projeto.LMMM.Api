@@ -22,6 +22,7 @@ public class AppDbContext : DbContext
     public DbSet<Recebimento> Recebimentos { get; set; }
     public DbSet<Funcionario> Funcionarios { get; set; }
     public DbSet<Holerite> Holerites { get; set; }
+    public DbSet<Notificacao> Notificacoes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

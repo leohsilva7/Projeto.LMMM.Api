@@ -6,6 +6,7 @@ using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
 using Projeto.LMMM.Api.Models.DTOs.Pagination;
+using Projeto.LMMM.Api.Services;
 
 namespace Projeto.LMMM.Api.Controllers;
 
@@ -38,13 +39,10 @@ public class PedidosController(AppDbContext context) : ControllerBase
     [HttpGet("/api/Pedidos/dashboard")]
     public async Task<ActionResult> GetDashboard([FromQuery] int year, [FromQuery] int month)
     {
-        if (month < 1 || month > 12 || year < 1)
-        {
-            return BadRequest("Ano ou mês informados são inválidos.");
-        }
+        if (month < 1 || month > 12 || year < 1) return BadRequest("Ano ou mês informados são inválidos.");
 
-        DateTime dateInicio = new DateTime(year, month, 1);
-        DateTime dateFim = dateInicio.AddMonths(1);
+        var dateInicio = new DateTime(year, month, 1);
+        var dateFim = dateInicio.AddMonths(1);
 
         var dadosAgrupados = await context.Vendas
             .AsNoTracking()
@@ -65,7 +63,6 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .FirstOrDefaultAsync();
 
         if (dadosAgrupados is null)
-        {
             return Ok(new
             {
                 totalPedidos = 0,
@@ -75,7 +72,6 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 year,
                 month
             });
-        }
 
         return Ok(new
         {
@@ -129,6 +125,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .FirstOrDefaultAsync();
         return StatusCode(200, new { resumo });
     }
+
     [HttpGet("/api/Pedidos/pendentes")]
     public async Task<ActionResult> GetPendentes([FromQuery] int year, int month)
     {
@@ -141,6 +138,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
             .CountAsync();
         return Ok(new { pedidosPendentes });
     }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<ListVendasDto>> GetById(int id)
     {
@@ -173,7 +171,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(VendaDto dto)
+    public async Task<IActionResult> Create(VendaDto dto, [FromServices] NotificacaoService notificacao)
     {
         var parceiro = await context.Parceiros.AsNoTracking().FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -236,13 +234,14 @@ public class PedidosController(AppDbContext context) : ControllerBase
             {
                 Venda = newVenda,
                 Valor = itens.Sum(pv => pv.Qtd * pv.ValorUn),
-                Descricao = $"Recebimento referente a venda do cliente {parceiro.Nome}",
+                Descricao = $"Recebimento referente a venda para o cliente {parceiro.Nome}",
                 DataRecebimento = agora,
                 CreatedAt = agora
             };
 
             context.Vendas.Add(newVenda);
             context.Recebimentos.Add(newRecebimento);
+            notificacao.Create(newRecebimento.Descricao, NotificacaoTipo.Create);
 
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -258,7 +257,8 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto)
+    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto,
+        [FromServices] NotificacaoService notificacao)
     {
         var parceiro = await context.Parceiros.AsNoTracking().FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -333,10 +333,12 @@ public class PedidosController(AppDbContext context) : ControllerBase
                 recebimento.Valor = venda.ProdutosVendas.Sum(pv => pv.Qtd * pv.ValorUn);
                 recebimento.Descricao = $"Recebimento referente a venda do cliente {parceiro.Nome}";
                 context.Recebimentos.Update(recebimento);
+                notificacao.Create($"Venda Atualizada, {recebimento.Descricao}", NotificacaoTipo.Update);
             }
 
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
+
 
             return Ok(new { message = "Venda Atualizada Com Sucesso!" });
         }
@@ -348,7 +350,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, [FromServices] NotificacaoService notificacao)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
@@ -393,7 +395,10 @@ public class PedidosController(AppDbContext context) : ControllerBase
             }
 
             if (recebimento != null)
+            {
+                notificacao.Create($"Venda no Valor: {recebimento.Valor} Cancelada", NotificacaoTipo.Delete);
                 recebimento.DeletedAt = now;
+            }
 
             await context.SaveChangesAsync();
             await transaction.CommitAsync();
