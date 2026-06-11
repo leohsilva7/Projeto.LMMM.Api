@@ -13,6 +13,6 @@ public class NotificacaoService(AppDbContext context)
             Tipo = tipo,
             DataHora = DateTime.Now
         };
-        context.Add(newNotificacao);
+        context.Notificacoes.Add(newNotificacao);
     }
 }

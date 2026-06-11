@@ -6,6 +6,7 @@ using Projeto.LMMM.Api.Extensions;
 using Projeto.LMMM.Api.Models;
 using Projeto.LMMM.Api.Models.DTOs;
 using Projeto.LMMM.Api.Models.DTOs.Pagination;
+using Projeto.LMMM.Api.Services;
 
 namespace Projeto.LMMM.Api.Controllers;
 
@@ -117,7 +118,8 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost("/api/Pagamentos")]
-    public async Task<IActionResult> CreatePagamento([FromBody] CriarPagamentoDto dto)
+    public async Task<IActionResult> CreatePagamento([FromBody] CriarPagamentoDto dto,
+        [FromServices] NotificacaoService notificacao)
     {
         var pagamento = new Pagamento
         {
@@ -129,12 +131,15 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
             CreatedAt = DateTime.Now
         };
         context.Pagamentos.Add(pagamento);
+        notificacao.Create($"Conta A Pagar Referente: {pagamento.Descricao}, Valor: {pagamento.Valor}",
+            NotificacaoTipo.Create);
         await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Pagamento Criado Com Sucesso" });
     }
 
     [HttpPut("/api/Pagamentos/{id}")]
-    public async Task<IActionResult> UpdatePagamento(int id, PagamentoDto dto)
+    public async Task<IActionResult> UpdatePagamento(int id, PagamentoDto dto,
+        [FromServices] NotificacaoService notificacao)
     {
         var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
@@ -144,15 +149,18 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
         pagamento.Descricao = dto.Descricao;
         pagamento.Status = dto.Status;
 
+        notificacao.Create($"Conta A Pagar Referente: {pagamento.Descricao}, Valor: {pagamento.Valor} Atualizada",
+            NotificacaoTipo.Update);
         await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Pagamento Atualizado Com Sucesso" });
     }
 
     [HttpDelete("/api/Pagamentos/{id}")]
-    public async Task<IActionResult> DeletePagamento(int id)
+    public async Task<IActionResult> DeletePagamento(int id, [FromServices] NotificacaoService notificacao)
     {
         var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
+        notificacao.Create($"Conta A Pagar ${pagamento.Id} Valor: {pagamento.Valor} Excluída", NotificacaoTipo.Delete);
         context.Pagamentos.Remove(pagamento);
         await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Pagamento Deletado Com Sucesso" });
@@ -207,7 +215,8 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost("/api/Recebimentos")]
-    public async Task<IActionResult> CreateRecebimento(RecebimentoDto dto)
+    public async Task<IActionResult> CreateRecebimento(RecebimentoDto dto,
+        [FromServices] NotificacaoService notificacao)
     {
         var recebimento = new Recebimento
         {
@@ -217,28 +226,36 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
             CreatedAt = DateTime.Now
         };
         context.Recebimentos.Add(recebimento);
+        notificacao.Create($"Recebimento Referente: {recebimento.Descricao} Valor: {recebimento.Valor}",
+            NotificacaoTipo.Create);
         await context.SaveChangesAsync();
         return StatusCode(201, new { message = "Recebimento Criado Com Sucesso" });
     }
 
     [HttpPut("/api/Recebimentos/{id}")]
-    public async Task<IActionResult> UpdateRecebimento(int id, RecebimentoDto dto)
+    public async Task<IActionResult> UpdateRecebimento(int id, RecebimentoDto dto,
+        [FromServices] NotificacaoService notificacao)
     {
         var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return StatusCode(404, new { message = "Recebimento Não Encontrado" });
         recebimento.Valor = dto.Valor;
         recebimento.Descricao = dto.Descricao;
         recebimento.DataRecebimento = dto.DataRecebimento;
+
+        notificacao.Create($"Recebimento Referente: {recebimento.Descricao} Valor: {recebimento.Valor} Atualizado",
+            NotificacaoTipo.Update);
         await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Recebimento Atualizado Com Sucesso" });
     }
 
     [HttpDelete("/api/Recebimentos/{id}")]
-    public async Task<IActionResult> DeleteRecebimento(int id)
+    public async Task<IActionResult> DeleteRecebimento(int id, [FromServices] NotificacaoService notificacao)
     {
         var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return StatusCode(404, new { message = "Recebimento Não Encontrado" });
         recebimento.DeletedAt = DateTime.Now;
+        notificacao.Create($"Recebimento Referente: {recebimento.Descricao} Valor: {recebimento.Valor} Excluído",
+            NotificacaoTipo.Delete);
         await context.SaveChangesAsync();
         return StatusCode(200, new { message = "Recebimento Deletado Com Sucesso" });
     }
