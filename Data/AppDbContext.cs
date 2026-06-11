@@ -7,7 +7,7 @@ namespace Projeto.LMMM.Api.Data;
 
 public class AppDbContext : DbContext
 {
-    public AppDbContext(DbContextOptions options) : base(options)
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {
     }
 
@@ -27,6 +27,7 @@ public class AppDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // Mapeamentos de Relacionamento Existentes
         modelBuilder.Entity<ProdutosVenda>()
             .HasOne(pv => pv.Produto)
             .WithMany(p => p.ProdutosVendas)
@@ -44,17 +45,13 @@ public class AppDbContext : DbContext
             {
                 modelBuilder.Entity(entityType.ClrType)
                     .HasQueryFilter(ConvertFilterExpression(entityType.ClrType));
-                var propriedadeAtivo = entityType.FindProperty("Ativo");
-                if (propriedadeAtivo is not null)
-                {
-                    var indicesUnicos = entityType.GetIndexes().Where(i => i.IsUnique);
 
-                    foreach (var index in indicesUnicos) index.SetFilter("[Ativo] = 1");
-                }
+                var indicesUnicos = entityType.GetIndexes().Where(i => i.IsUnique);
+
+                foreach (var index in indicesUnicos) index.SetFilter("[DeletedAt] IS NULL");
             }
     }
 
-    // Método auxiliar para criar a expressão de filtro x => x.DataDelecao == null
     private static LambdaExpression ConvertFilterExpression(Type type)
     {
         var parameter = Expression.Parameter(type, "e");
