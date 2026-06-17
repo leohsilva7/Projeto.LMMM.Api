@@ -13,7 +13,7 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class FinanceiroController(AppDbContext context) : ControllerBase
+public class FinanceiroController(AppDbContext context, NotificacaoService notificacao) : ControllerBase
 {
     // Saldo
     [HttpGet("/api/Financeiro/saldo")]
@@ -118,8 +118,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost("/api/Pagamentos")]
-    public async Task<IActionResult> CreatePagamento([FromBody] CriarPagamentoDto dto,
-        [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> CreatePagamento([FromBody] CriarPagamentoDto dto)
     {
         var pagamento = new Pagamento
         {
@@ -138,8 +137,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("/api/Pagamentos/{id}")]
-    public async Task<IActionResult> UpdatePagamento(int id, PagamentoDto dto,
-        [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> UpdatePagamento(int id, PagamentoDto dto)
     {
         var pagamento = await context.Pagamentos.FindAsync(id);
         if (pagamento == null) return StatusCode(404, new { message = "Pagamento Não Encontrado" });
@@ -215,8 +213,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost("/api/Recebimentos")]
-    public async Task<IActionResult> CreateRecebimento(RecebimentoDto dto,
-        [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> CreateRecebimento(RecebimentoDto dto)
     {
         var recebimento = new Recebimento
         {
@@ -249,7 +246,7 @@ public class FinanceiroController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("/api/Recebimentos/{id}")]
-    public async Task<IActionResult> DeleteRecebimento(int id, [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> DeleteRecebimento(int id)
     {
         var recebimento = await context.Recebimentos.FindAsync(id);
         if (recebimento == null) return StatusCode(404, new { message = "Recebimento Não Encontrado" });
