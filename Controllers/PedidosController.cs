@@ -13,7 +13,7 @@ namespace Projeto.LMMM.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class PedidosController(AppDbContext context) : ControllerBase
+public class PedidosController(AppDbContext context, NotificacaoService notificacao) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedResponse<ListVendasDto>>> GetAll([FromQuery] PaginationFilter filter)
@@ -171,7 +171,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> Create(VendaDto dto, [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> Create(VendaDto dto)
     {
         var parceiro = await context.Parceiros.AsNoTracking().FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -257,8 +257,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpPut("{id}")]
-    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto,
-        [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> Update(int id, AtualizarVendaDto dto)
     {
         var parceiro = await context.Parceiros.AsNoTracking().FirstOrDefaultAsync(p => p.Id == dto.ParceiroId);
         if (parceiro == null || !parceiro.Ativo)
@@ -350,7 +349,7 @@ public class PedidosController(AppDbContext context) : ControllerBase
     }
 
     [HttpDelete("{id}")]
-    public async Task<IActionResult> Delete(int id, [FromServices] NotificacaoService notificacao)
+    public async Task<IActionResult> Delete(int id)
     {
         await using var transaction = await context.Database.BeginTransactionAsync();
         try
